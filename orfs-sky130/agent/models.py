@@ -7,7 +7,7 @@ clock and the fastest valid chip wins, so a relaxed clock only gives a worse sco
 import hashlib
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializeAsAny, model_validator
 
 
 class Frozen(BaseModel):
@@ -33,6 +33,12 @@ class SpeedParameters(Parameters):
     clock_ns: float = Field(ge=0.8, le=5.0, description="Clock period in ns. Shorter is faster, and harder to meet.")
 
 
+class Riscv32iParameters(SpeedParameters):
+    """ORFS publishes no range for riscv32i. The clock goes from half to twice the published
+    6 ns. The three other ranges are the ones published for both gcd and ibex."""
+    clock_ns: float = Field(ge=3.0, le=12.0, description=SpeedParameters.model_fields["clock_ns"].description)
+
+
 class Task(Frozen):
     """The fixed part of a comparison: every entrant gets the same one."""
     design: str
@@ -43,6 +49,7 @@ class Task(Frozen):
     inputs: dict[str, str]
     # "speed" only: the published SDC, with {clock} in place of the period.
     sdc_template: str | None = None
+    timeout_s: float = Field(600.0, gt=0)  # gcd takes about 60 s on the reference laptop
 
     @model_validator(mode="after")
     def _complete(self):
@@ -52,7 +59,9 @@ class Task(Frozen):
 
     @property
     def space(self) -> type[Parameters]:
-        return SpeedParameters if self.goal == "speed" else Parameters
+        if self.goal == "area":
+            return Parameters
+        return {"riscv32i": Riscv32iParameters}.get(self.design, SpeedParameters)
 
     def clock_for(self, parameters: Parameters) -> float:
         return parameters.clock_ns if self.goal == "speed" else self.clock_ns
@@ -104,7 +113,7 @@ class Record(Frozen):
     started: str
     seconds: float
     task: Task
-    parameters: SpeedParameters | Parameters
+    parameters: SerializeAsAny[Parameters]
     outcome: Outcome
     verdict: Verdict
     reasons: list[str]
@@ -115,3 +124,12 @@ class Record(Frozen):
     prompt_version: str | None = None
     api_cost_usd: float | None = None  # list price of the calls; a subscription is not billed for them
     prediction: Prediction | None = None
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _settings_of_the_task(cls, data, handler):
+        """Reads the settings with the ranges of the task, when they come from the log."""
+        if isinstance(data, dict) and isinstance(data.get("parameters"), dict):
+            task = Task.model_validate(data["task"])
+            data = {**data, "task": task, "parameters": task.space.model_validate(data["parameters"])}
+        return handler(data)

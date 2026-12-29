@@ -12,12 +12,12 @@ from agent.search import bounds, play
 ENTRANT = "bisection"
 
 
-def next_clock(records: list[Record]) -> float | None:
+def next_clock(records: list[Record], space: type[SpeedParameters] = SpeedParameters) -> float | None:
     """The clock to try after these trials, in ns. None when the range is down to 1 ps."""
-    fast, slow = (round(1000 * end) for end in bounds(SpeedParameters)["clock_ns"])
+    fast, slow = (round(1000 * end) for end in bounds(space)["clock_ns"])
     for record in records:
         middle = (fast + slow) // 2
-        if record.parameters != SpeedParameters(clock_ns=middle / 1000):
+        if record.parameters != space(clock_ns=middle / 1000):
             raise RuntimeError(f"{record.trial} is not the next step of this bisection")
         fast, slow = (fast, middle) if record.verdict == "valid" else (middle, slow)
     return (fast + slow) // 2 / 1000 if slow - fast > 1 else None
@@ -28,6 +28,6 @@ def bisect(bench: Bench, count: int, tell=print) -> None:
         raise RuntimeError("bisection moves the clock, so it needs a speed task such as gcd-speed")
 
     def propose(done):
-        clock = next_clock(done)
-        return None if clock is None else SpeedParameters(clock_ns=clock)
+        clock = next_clock(done, bench.task.space)
+        return None if clock is None else bench.task.space(clock_ns=clock)
     play(bench, ENTRANT, count, propose, tell)

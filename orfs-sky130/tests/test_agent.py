@@ -1,4 +1,5 @@
 """Run: .venv/bin/python -m unittest tests.test_agent (no Docker, no network)"""
+import hashlib
 import json
 import os
 import signal
@@ -18,11 +19,11 @@ from agent.bisection import bisect
 from agent.llm_search import llm_search, schema, timing_report
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
-from agent.models import Metrics, Parameters, SpeedParameters, Task
+from agent.models import Metrics, Parameters, Riscv32iParameters, SpeedParameters, Task
 from agent.predictions import grade
 from agent.random_search import draw, search
 from agent.runner import Bench, Busy
-from agent.tasks import GCD, GCD_SPEED
+from agent.tasks import GCD, GCD_SPEED, RISCV32I_SPEED, TASKS
 from agent.tpe_search import STARTUP, loss, next_parameters, tpe_search
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -304,6 +305,26 @@ class BenchTest(unittest.TestCase):
 
     def test_the_published_sdc_gives_the_known_hash(self):
         self.assertEqual(GCD_SPEED.inputs_for(SpeedParameters(clock_ns=2.5)), GCD.inputs)
+
+    def test_riscv32i_has_its_own_ranges(self):
+        bench = Bench(RISCV32I_SPEED, self.runs, self.bench.script)
+        with self.assertRaises(ValueError):
+            bench.run(SpeedParameters(clock_ns=4.0), "test")  # settings of gcd
+        asked = Riscv32iParameters(clock_ns=4.0, CORE_UTILIZATION=45)  # also inside the ranges of gcd
+        (self.runs / "task_inputs.json").write_text(json.dumps(RISCV32I_SPEED.inputs_for(asked)))
+        with mock.patch.dict(os.environ, FAKE_ORFS="ok"):
+            record = bench.run(asked, "test")
+        self.assertEqual((record.verdict, score(record)), ("valid", 4.0))
+        self.assertEqual(bench.log.records(), [record])
+        self.assertIs(type(bench.log.records()[0].parameters), Riscv32iParameters)
+        self.assertEqual({p.clock_ns >= 3.0 for p in draw(1, 50, Riscv32iParameters)}, {True})
+        with mock.patch.dict(os.environ, FAKE_ORFS="crash"):
+            bisect(bench, 2, lambda record: None)
+        self.assertEqual([r.parameters.clock_ns for r in bench.log.records()[1:]], [7.5, 9.75])
+        # The published clock gives back the published file.
+        self.assertEqual(hashlib.sha256(RISCV32I_SPEED.sdc_template.replace("{clock}", "6.0").encode()).hexdigest(),
+                         "9d9fd86bcd4c49c77bb412603c748474209ed5248f8535a6071d3fab638eac3d")
+        self.assertEqual(TASKS["riscv32i-speed"], RISCV32I_SPEED)
 
     def test_random_search_counts_each_task_apart(self):
         with mock.patch.dict(os.environ, FAKE_ORFS="crash"):

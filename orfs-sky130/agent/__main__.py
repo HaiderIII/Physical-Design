@@ -8,7 +8,8 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
        .venv/bin/python -m agent --task gcd-speed tpe --trials 20 --seed 1
        .venv/bin/python -m agent --task gcd-speed llm --trials 20      (Claude subscription, no API key)
        .venv/bin/python -m agent --task gcd-speed predictions --entrant llm-opus-5-6
-Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
+Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed" and "riscv32i-speed", shortest
+clock period that is met.
 """
 import argparse
 import json
@@ -24,7 +25,7 @@ from agent.metrics import score
 from agent.models import SpeedParameters
 from agent.predictions import grade
 from agent.random_search import search
-from agent.runner import TIMEOUT_S, Bench, Busy
+from agent.runner import Bench, Busy
 from agent.search import NOT_COUNTED
 from agent.tasks import TASKS
 from agent.tpe_search import tpe_search
@@ -50,7 +51,7 @@ def main() -> int:
         kind = int if "int" in str(field.annotation) else float
         run.add_argument("--" + name.lower().replace("_", "-"), dest=name, type=kind, help=field.description.replace("%", "%%"))
     run.add_argument("--entrant", default="manual")
-    run.add_argument("--timeout", type=float, default=TIMEOUT_S, help="seconds")
+    run.add_argument("--timeout", type=float, help="seconds, instead of the limit of the task")
     chance = commands.add_parser("random", help="random search, the first reference")
     chance.add_argument("--trials", type=int, required=True)
     chance.add_argument("--seed", type=int, required=True)

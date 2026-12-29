@@ -15,8 +15,6 @@ from agent.models import Metrics, Parameters, Record, Task
 
 PROJECT = Path(__file__).resolve().parent.parent
 CONTAINER = "orfs_sky130"  # name set by run_orfs.sh
-# About 60 s for gcd on the reference laptop.
-TIMEOUT_S = 600.0
 
 
 class Busy(Exception):
@@ -100,15 +98,15 @@ class Bench:
             return {}
         return dict(line.split(" ", 1) for line in lines if " " in line)
 
-    def run(self, parameters: Parameters, entrant: str, timeout: float = TIMEOUT_S, **llm) -> Record:
-        """One trial. Raises Busy or LogError before starting; otherwise it is always logged."""
+    def run(self, parameters: Parameters, entrant: str, timeout: float | None = None, **llm) -> Record:
+        """One trial, stopped after the time given by the task. Raises Busy or LogError before starting; otherwise it is always logged."""
         if type(parameters) is not self.task.space:
             raise ValueError(f"this task takes {self.task.space.__name__}, not {type(parameters).__name__}")
         with self._alone():
             trial = self._next_name(self.log.records())
             started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
             clock = time.monotonic()
-            outcome, errors, stop = self._launch(trial, parameters, timeout)
+            outcome, errors, stop = self._launch(trial, parameters, timeout or self.task.timeout_s)
             seconds = round(time.monotonic() - clock, 1)
             metrics = read_metrics(self._folder("reports", trial)) if outcome == "completed" else Metrics()
             verdict, reasons = judge(self.task.clock_for(parameters), outcome, metrics)

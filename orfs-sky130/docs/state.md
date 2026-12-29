@@ -240,6 +240,19 @@ Control: t0081 repeated t0063. Same DEF and netlist.
   bench and the question were written with the help of the same model, which knew the results of the
   others. One run only.
 
+## riscv32i, fastest chip: the rules (2026-12-29, before the first run)
+A small RISC-V core of ORFS (`designs/sky130hd/riscv32i`), task `riscv32i-speed`. Nothing has been
+run yet: run time and memory are unknown.
+- Goal, verdict and score as for `gcd-speed`. Limit per trial: 3600 s instead of 600 s.
+- ORFS publishes no `autotuner.json` for this design. Clock: 3.0 to 12.0 ns, half to twice the
+  published 6.0 ns. Utilization 20 to 50, density add-on 0 to 0.2, cluster 10 to 200: the ranges ORFS
+  publishes for both `gcd` and `ibex`. Published settings: utilization 45, density add-on 0.2.
+- First the published design, to check that the flow works and to measure its time. The number
+  of trials per entrant is fixed after that, the same for all, and written here before they start.
+- The published SDC has a mistake: `lappend $non_clock_inputs $input` (one `$` too many) leaves the
+  list of inputs empty, so the inputs probably get no delay and paths from them are not checked.
+  The file is kept as published, for a fair comparison. To confirm in the reports of the first run.
+
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
 has -1.24 ns at its default 1.1 ns clock, so it would be rejected. The owner
