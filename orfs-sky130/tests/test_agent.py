@@ -1,13 +1,23 @@
 """Run: .venv/bin/python -m unittest tests.test_agent (no Docker, no network)"""
 import json
+import os
+import signal
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from pydantic import ValidationError
 
-from agent.metrics import judge, read_metrics
+from agent.log import Log, LogError
+from agent.metrics import judge, read_metrics, score
 from agent.models import Metrics, Parameters, Task
+from agent.runner import Bench, Busy
+from agent.tasks import GCD
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SLOW = FIXTURES / "gcd_sky130hd_clk2p5_metadata.json"  # real run, 2.5 ns clock, timing met
@@ -99,6 +109,106 @@ class VerdictTest(unittest.TestCase):
     def test_good_metrics_do_not_save_a_failed_run(self):
         for outcome in ("crash", "timeout", "environment", "interrupted"):
             self.assertEqual(judge(TASK, outcome, self.measure()), ("failed", [outcome]))
+
+
+class BenchTest(unittest.TestCase):
+    """The real runner and log, with tests/fake_orfs.py in place of the flow."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.runs = Path(folder.name)
+        (self.runs / "task_inputs.json").write_text(json.dumps(GCD.inputs))
+        self.bench = Bench(GCD, self.runs, Path(__file__).parent / "fake_orfs.py", grace=1.0)
+
+    def wait_for_flow(self):
+        deadline = time.monotonic() + 10
+        while not (self.runs / "child.pid").exists():
+            self.assertLess(time.monotonic(), deadline, "the fake flow never started")
+            time.sleep(0.05)
+
+    def run_fake(self, mode, timeout=20.0, parameters=Parameters()):
+        with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+            return self.bench.run(parameters, "test", timeout)
+
+    def test_good_run(self):
+        record = self.run_fake("ok", parameters=Parameters(CORE_UTILIZATION=40))
+        self.assertEqual((record.trial, record.outcome, record.verdict, record.reasons), ("t0001", "completed", "valid", []))
+        self.assertEqual(score(record), 5885.64)
+        self.assertEqual(self.bench.log.records(), [record])
+        arguments = json.loads((self.runs / "arguments.json").read_text())
+        self.assertEqual(arguments, ["gcd", "2.5", "t0001", "CORE_UTILIZATION=40"])
+
+    def test_every_failure_is_logged_and_never_scored(self):
+        expected = {
+            "crash": ("crash", "failed", "crash"),
+            "not_ready": ("environment", "failed", "environment"),
+            "no_metrics": ("completed", "failed", "unknown setup slack"),
+            "missing_hold": ("completed", "failed", "unknown hold slack"),
+            "no_drc_count": ("completed", "failed", "unknown KLayout DRC count"),
+            "drc": ("completed", "infeasible", "4 KLayout DRC errors"),
+            "late": ("completed", "infeasible", "setup slack -0.05 ns"),
+            "easy_clock": ("completed", "failed", "clock is 5 ns, the task asks for 2.5 ns"),
+            "other_rtl": ("completed", "failed", "inputs differ from the task: rtl"),
+        }
+        for mode, (outcome, verdict, reason) in expected.items():
+            with self.subTest(mode):
+                record = self.run_fake(mode)
+                self.assertEqual((record.outcome, record.verdict, record.reasons[0]), (outcome, verdict, reason))
+                self.assertIsNone(score(record))
+        log = self.bench.log.records()
+        self.assertEqual([r.trial for r in log], [f"t{n:04d}" for n in range(1, len(expected) + 1)])
+        self.assertIn("ERROR: the placer gave up", log[0].reasons)
+
+    def test_timeout_kills_the_flow(self):
+        start = time.monotonic()
+        record = self.run_fake("hang", timeout=1.0)
+        self.assertLess(time.monotonic() - start, 30)
+        self.assertEqual((record.outcome, record.verdict), ("timeout", "failed"))
+        child = int((self.runs / "child.pid").read_text())
+        with self.assertRaises(ProcessLookupError):
+            for _ in range(50):  # the system may take a moment to remove it
+                os.kill(child, 0)
+                time.sleep(0.1)
+
+    def test_one_trial_at_a_time(self):
+        thread = threading.Thread(target=self.run_fake, args=("hang", 3.0))
+        thread.start()
+        self.wait_for_flow()
+        with self.assertRaises(Busy):
+            Bench(GCD, self.runs, self.bench.script).run(Parameters(), "second")
+        thread.join()
+        self.assertEqual(len(self.bench.log.records()), 1)
+
+    def test_ctrl_c_is_logged(self):
+        code = f"from pathlib import Path; from agent.runner import Bench; from agent.models import Parameters; from agent.tasks import GCD; Bench(GCD, Path({str(self.runs)!r}), Path({str(self.bench.script)!r}), grace=1.0).run(Parameters(), 'test')"
+        process = subprocess.Popen([sys.executable, "-c", code], env={**os.environ, "FAKE_ORFS": "hang"}, stderr=subprocess.DEVNULL, cwd=Path(__file__).parent.parent)
+        self.wait_for_flow()
+        process.send_signal(signal.SIGINT)
+        self.assertNotEqual(process.wait(30), 0)
+        self.assertEqual([r.outcome for r in self.bench.log.records()], ["interrupted"])
+
+    def test_a_folder_left_by_a_power_cut_is_kept(self):
+        left = self.runs / "logs" / "sky130hd" / "gcd" / "t0001"
+        left.mkdir(parents=True)
+        self.assertEqual(self.run_fake("ok").trial, "t0002")
+        self.assertEqual(list(left.iterdir()), [])
+
+    def test_a_changed_log_is_refused(self):
+        for mode in ("ok", "crash", "late"):
+            self.run_fake(mode)
+        path = self.bench.log.path
+        good = path.read_bytes()
+        lines = good.splitlines(keepends=True)
+        for name, bad in {"first line removed": b"".join(lines[1:]), "middle line removed": lines[0] + lines[2], "failure hidden": good.replace(b'"crash"', b'"completed"'),
+                          "lines swapped": lines[1] + lines[0] + lines[2], "last line cut": good[:-5]}.items():
+            with self.subTest(name):
+                path.write_bytes(bad)
+                with self.assertRaises(LogError):
+                    self.run_fake("ok")
+                self.assertEqual(path.read_bytes(), bad)
+        path.write_bytes(good)
+        self.assertEqual(len(Log(path).records()), 3)
 
 
 if __name__ == "__main__":
