@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Run one built-in ORFS sky130hd design from RTL to GDS, then its KLayout DRC.
 #
-# Usage: scripts/run_orfs.sh <design> [clock_period_ns]
+# Usage: scripts/run_orfs.sh <design> [clock_period_ns [variant [SETTING=value ...]]]
 #        scripts/run_orfs.sh gcd         design as published, variant "base"
 #        scripts/run_orfs.sh gcd 2.5     same with a 2.5 ns clock, variant "clk2p5"
+#        scripts/run_orfs.sh gcd 2.5 t0001 CORE_UTILIZATION=40
+#                                       one trial with its own variant (used by agent/)
+#
+# Exit codes: 0 done, 1 the flow failed, 2 wrong arguments, 3 the machine was not ready
+# (Docker, disk, or another run in progress): the settings are not to blame.
 #
 # Works on x86-64 Linux (native) and Apple Silicon (Rosetta). Outputs stay in runs/{logs,objects,reports,results}/sky130hd/<design>/<variant>.
 # The fixed container name allows only one run at a time.
@@ -17,12 +22,24 @@ container_name="orfs_sky130"
 memory_limit="12g"
 min_free_gib=12
 
-if [ $# -lt 1 ] || [ $# -gt 2 ]; then
-    echo "Usage: $0 <design> [clock_period_ns]" >&2
+if [ $# -lt 1 ]; then
+    echo "Usage: $0 <design> [clock_period_ns [variant [SETTING=value ...]]]" >&2
     exit 2
 fi
 design="$1"
 clock_period="${2:-}"
+trial_variant="${3:-}"
+settings=("${@:4}")
+if ! [[ "$design" =~ ^[a-z0-9_-]+$ ]]; then
+    echo "ERROR: unexpected design name '${design}'." >&2
+    exit 2
+fi
+for setting in ${settings[@]+"${settings[@]}"}; do  # this form also works with the old bash of macOS
+    if ! [[ "$setting" =~ ^(CORE_UTILIZATION|PLACE_DENSITY_LB_ADDON|CTS_CLUSTER_SIZE)=[0-9]+(\.[0-9]+)?$ ]]; then
+        echo "ERROR: setting not allowed: '${setting}'." >&2
+        exit 2
+    fi
+done
 variant="base"
 if [ -n "$clock_period" ]; then
     if ! [[ "$clock_period" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
@@ -31,9 +48,16 @@ if [ -n "$clock_period" ]; then
     fi
     variant="clk${clock_period/./p}"
 fi
+if [ -n "$trial_variant" ]; then
+    if ! [[ "$trial_variant" =~ ^t[0-9]+$ ]] || [ -z "$clock_period" ]; then
+        echo "ERROR: a trial needs a clock period and a variant such as t0001." >&2
+        exit 2
+    fi
+    variant="$trial_variant"
+fi
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
-runs_dir="${project_dir}/runs"
+runs_dir="${ORFS_RUNS_DIR:-${project_dir}/runs}"
 low_disk_flag="${runs_dir}/.low_disk"
 mkdir -p "$runs_dir"
 rm -f "$low_disk_flag"
@@ -44,11 +68,32 @@ free_gib() {
 
 if ! docker info > /dev/null 2>&1; then
     echo "ERROR: Docker is not running." >&2
-    exit 1
+    exit 3
 fi
 if [ "$(free_gib)" -lt "$min_free_gib" ]; then
     echo "ERROR: only $(free_gib) GiB free, ${min_free_gib} GiB required." >&2
-    exit 1
+    exit 3
+fi
+if [ -n "$(docker ps -aq --filter "name=^${container_name}$")" ]; then
+    echo "ERROR: another run is in progress (container ${container_name})." >&2
+    exit 3
+fi
+
+# The container sees only the folders of its own variant, so it cannot change another run.
+mounts=()
+for kind in logs objects reports results; do
+    folder="${kind}/${platform}/${design}/${variant}"
+    if [ -n "$trial_variant" ] && [ -e "${runs_dir}/${folder}" ]; then
+        echo "ERROR: trial ${variant} already exists, it is never replaced." >&2
+        exit 2
+    fi
+    mkdir -p "${runs_dir}/${folder}"
+    mounts+=(-v "${runs_dir}/${folder}:/work/${folder}")
+done
+if [ -n "$clock_period" ]; then
+    mkdir -p "${runs_dir}/sdc"
+    touch "${runs_dir}/sdc/${design}_${variant}.sdc"
+    mounts+=(-v "${runs_dir}/sdc/${design}_${variant}.sdc:/work/sdc/${design}_${variant}.sdc")
 fi
 
 echo "design=${design} variant=${variant} platform=${platform} image=${image_tag} free_gib=$(free_gib)"
@@ -88,17 +133,35 @@ if [ -n "$CLOCK_PERIOD" ]; then
         echo "ERROR: no single \"set clk_period\" line in $sdc_in" >&2
         exit 1
     fi
-    mkdir -p /work/sdc
     sed -E "s/^set clk_period [0-9.]+$/set clk_period ${CLOCK_PERIOD}/" "$sdc_in" > "$sdc_out"
     echo "== SDC change"
     diff "$sdc_in" "$sdc_out" || true
     make_args+=(SDC_FILE="$sdc_out")
 fi
+make_args+=("$@")
+
+# What went into this run. The RTL and the PDK belong to root inside the image, so the
+# flow cannot write to them; the second pass proves that nothing moved.
+hash_of() { find "$@" -type f | LC_ALL=C sort | xargs cat | sha256sum | cut -d" " -f1; }
+hash_inputs() {
+    echo "image $IMAGE"
+    echo "rtl $(hash_of "designs/src/$DESIGN")"
+    echo "config $(hash_of "$DESIGN_CONFIG")"
+    echo "pdk $(hash_of "platforms/$PLATFORM")"
+    echo "sdc $(hash_of "${sdc_out:-$(dirname "$DESIGN_CONFIG")/constraint.sdc}")"
+}
+inputs="/work/reports/${PLATFORM}/${DESIGN}/${FLOW_VARIANT}/inputs.txt"
+hash_inputs > "$inputs"
 start=$(date +%s)
 make "${make_args[@]}"
 flow_end=$(date +%s)
 make "${make_args[@]}" drc
 drc_end=$(date +%s)
+make "${make_args[@]}" metadata-generate
+if ! diff "$inputs" <(hash_inputs); then
+    echo "ERROR: an input changed during the run" >&2
+    exit 1
+fi
 echo "== run summary"
 echo "flow_seconds=$((flow_end - start))"
 echo "drc_seconds=$((drc_end - flow_end))"
@@ -108,25 +171,26 @@ echo "container_peak_bytes=$(cat /sys/fs/cgroup/memory.peak)"
 run_log="${runs_dir}/${design}_run.log"
 [ "$variant" = base ] || run_log="${runs_dir}/${design}_${variant}_run.log"
 status=0
-docker run --rm --name "$container_name" \
+docker run --rm --name "$container_name" --label "orfs.variant=${variant}" --network none \
     --platform linux/amd64 \
     --memory "$memory_limit" --memory-swap "$memory_limit" \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     -e HOST_ARCH="$(uname -m)" \
-    -e DESIGN="$design" -e FLOW_VARIANT="$variant" -e CLOCK_PERIOD="$clock_period" \
+    -e DESIGN="$design" -e PLATFORM="$platform" -e IMAGE="$image" -e FLOW_VARIANT="$variant" -e CLOCK_PERIOD="$clock_period" \
     -e DESIGN_CONFIG="./designs/${platform}/${design}/config.mk" \
-    -v "${runs_dir}:/work" \
-    "$image" bash -c "$container_script" > "$run_log" 2>&1 || status=$?
+    "${mounts[@]}" \
+    "$image" bash -c "$container_script" run ${settings[@]+"${settings[@]}"} > "$run_log" 2>&1 || status=$?
 
 if [ -e "$low_disk_flag" ]; then
     echo "ERROR: run stopped, less than ${min_free_gib} GiB free." >&2
-    exit 1
+    exit 3
 fi
 if [ "$status" -ne 0 ]; then
     echo "ERROR: run failed with exit code ${status}. Last lines of ${run_log}:" >&2
     tail -30 "$run_log" >&2
-    exit "$status"
+    [ "$status" -eq 125 ] && exit 3  # Docker could not start the container
+    exit 1
 fi
 
 sed -n '/^== run summary/,$p' "$run_log"

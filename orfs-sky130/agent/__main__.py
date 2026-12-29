@@ -1,0 +1,56 @@
+"""Run one trial by hand, or list them.
+
+Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb-addon 0.1] [--cts-cluster-size 30]
+       .venv/bin/python -m agent log
+"""
+import argparse
+import sys
+
+from pydantic import ValidationError
+
+from agent.log import LogError
+from agent.metrics import score
+from agent.models import Parameters
+from agent.runner import TIMEOUT_S, Bench, Busy
+from agent.tasks import TASKS
+
+
+def show(record) -> str:
+    m = record.metrics
+    area = "" if m.core_area_um2 is None else f"core {m.core_area_um2:.0f} um2, setup {m.setup_ws_ns or 0:+.3f} ns" if m.setup_ws_ns is not None else ""
+    settings = " ".join(record.parameters.make_args()) or "published settings"
+    return "  ".join(x for x in (record.trial, f"{record.verdict:10}", f"{record.seconds:6.1f} s", record.entrant, settings, area, "; ".join(record.reasons)) if x)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="agent", description="Test bench for place-and-route settings")
+    parser.add_argument("--task", choices=TASKS, default="gcd")
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="run one trial")
+    for name, field in Parameters.model_fields.items():
+        kind = int if "int" in str(field.annotation) else float
+        run.add_argument("--" + name.lower().replace("_", "-"), dest=name, type=kind, help=field.description.replace("%", "%%"))
+    run.add_argument("--entrant", default="manual")
+    run.add_argument("--timeout", type=float, default=TIMEOUT_S, help="seconds")
+    commands.add_parser("log", help="list the trials, best valid one last")
+    args = parser.parse_args()
+    bench = Bench(TASKS[args.task])
+    try:
+        if args.command == "run":
+            record = bench.run(Parameters(**{name: getattr(args, name) for name in Parameters.model_fields}), args.entrant, args.timeout)
+            print(show(record))
+            return 0 if record.verdict == "valid" else 1
+        records = bench.log.records()
+    except (ValidationError, Busy, LogError) as error:
+        print(error, file=sys.stderr)
+        return 2
+    for record in records:
+        print(show(record))
+    scored = [r for r in records if score(r) is not None]
+    if scored:
+        print("best:", min(scored, key=score).trial)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
