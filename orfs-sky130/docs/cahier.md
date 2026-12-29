@@ -515,8 +515,10 @@ Les règles ont été écrites et publiées avant le premier essai : 20 essais, 
 été facile, mais un essai aurait alors pu changer autre chose dans ce fichier. Le banc calcule donc
 l'empreinte attendue à partir du fichier publié et de la seule horloge demandée.
 **Problème et cause :** le PC est tombé plusieurs fois à 400 MHz pendant les essais. Les mesures
-montrent 3 à 4 W pour le processeur, 68 °C, et une batterie branchée qui ne charge pas. La cause
-probable est l'alimentation, pas la chaleur. Cela ralentit les essais sans changer leur résultat.
+montrent 3 à 4 W pour le processeur, 68 °C, et une batterie branchée qui ne charge pas. ~~La cause
+probable est l'alimentation, pas la chaleur.~~ Correction du 2026-12-29 : plus tard, le PC est passé
+de 100 °C à 400 MHz en moins d'une minute, puis est resté à 400 MHz à 69 °C. La chaleur joue donc
+aussi un rôle, et le chargeur reste suspect. Cela ralentit les essais sans changer leur résultat.
 **Leçon :** le hasard perd beaucoup d'essais loin de la limite. Il lui a fallu 17 essais pour
 dépasser 341 MHz. Une simple dichotomie irait plus vite. Il faudra donc comparer le LLM à elle
 aussi : battre le hasard ne suffit pas.
@@ -544,4 +546,25 @@ site reçoit cet état toutes les secondes, avec une signature.
 Le direct a été vu en ligne avec t0046. Huit envois faux ou abîmés ont été refusés.
 **Question pour réviser :** pourquoi peut-on mettre la clé publique dans le dépôt, mais jamais la
 clé privée ?
+**Avec mes mots :**
+
+### 2026-12-29 - La dichotomie sur l'horloge, et la page Tests du site (Claude)
+**But :** savoir ce que vaut une méthode très simple avant de tester un LLM, et expliquer le banc
+d'essai avec des schémas.
+**Fait :** `agent/bisection.py` part de la plage publiée, de 0,8 à 5,0 ns, sans utiliser les anciens
+essais. Il essaie le milieu : si la puce est valide, il va plus vite, sinon il ralentit. Il s'arrête
+quand il reste 1 ps. Les autres réglages sont ceux publiés par ORFS. Les règles ont été publiées
+avant le premier essai.
+**Résultat :** 12 essais, 6 valides, 6 trop lents, aucune erreur DRC. Le meilleur est t0057 :
+2,427 ns, soit 412 MHz, trouvé au 10e essai. Le hasard avait 408 MHz au 17e essai ; la dichotomie
+l'a dépassé au 6e.
+**Surprise :** près de la limite, la marge saute. À 2,427 ns elle est de +0,021 ns. À 2,426 ns, elle
+est de -0,040 ns. À 2,431 ns, elle n'est que de +0,00006 ns. Une horloge un peu différente change les
+choix du placement et du routage, donc toute la puce.
+**Leçon :** la dichotomie suppose qu'une horloge plus lente est toujours plus facile. C'est presque
+vrai, mais pas à quelques ps près. Elle trouve donc une limite, pas la limite.
+**Vérifié / supposé :** t0060 refait t0057 : DEF et netlist identiques octet par octet. La cause des
+sauts est supposée : les choix d'OpenROAD entre deux essais voisins n'ont pas été comparés.
+**Question pour réviser :** t0058 (2,425 ns) rate. Est-ce que cela prouve qu'aucune puce ne passe à
+2,40 ns ?
 **Avec mes mots :**

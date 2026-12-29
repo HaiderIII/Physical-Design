@@ -33,16 +33,15 @@ Last update: 2026-12-29
 - Milestone 3, first half: random search on `gcd`, 20 trials. See "Random search".
 - Milestone 3, random search with the speed goal (task `gcd-speed`), 20 trials. See "Random
   search, fastest chip".
+- Milestone 3, bisection on the clock (`agent/bisection.py`), 12 trials. See "Bisection, fastest
+  chip". The public site has a page on the test bench (`/tests`).
 - `scripts/substeps.py`: the sub-steps of a run (state, time, commands, measures), finished or
   still running. The public site uses it, also live (`scripts/direct.py` in the site repo).
 - `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Claude, bisection reference on `gcd-speed`, `main`. Rules fixed before the first trial:
-  at most 20 trials, clock from 0.8 to 5.0 ns (published range, nothing taken from earlier
-  trials), the three other settings left as published. A valid trial moves the slow end, any
-  other verdict the fast end. Stop at 1 ps. Goal: shortest period among valid trials.
+- Nothing.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
@@ -137,11 +136,45 @@ Limits:
   must be compared with that too, not only with chance.
 - One seed only, no trial repeated.
 - Trial times are not comparable: the laptop dropped to 0.4 GHz several times (package power
-  3 to 4 W, on mains, 68 C, battery not charging). t0042 took 374 s of the 600 s allowed.
+  3 to 4 W, on mains, 68 C, battery not charging). Later the same day it went from 100 C to
+  0.4 GHz within a minute, then stayed there at 69 C: heat and power supply are both suspects. t0042 took 374 s of the 600 s allowed.
   Results do not depend on speed, but a trial could hit the time limit.
 
 Control: t0026 ran the new task with the clock and settings of t0021. Same DEF and netlist.
 Control: t0047 repeated the best trial, t0043. Same DEF and netlist.
+
+## Bisection, fastest chip (2026-12-29, gcd-speed, 12 trials)
+```bash
+.venv/bin/python -m agent --task gcd-speed bisect --trials 20   # stopped by itself after 12, 21 min
+```
+Fixed before the first run (commit `f52e9f6`): at most 20 trials, clock from 0.8 to 5.0 ns, other
+settings as published, stop at 1 ps. A valid trial moves the slow end, any other the fast end.
+6 valid, 6 infeasible, all 6 because of setup timing. DRC is 0 in all 12.
+
+| Trial | Clock | Verdict | Setup slack |
+|-------|-------|---------|-------------|
+| t0048 | 2.900 ns, 345 MHz | valid | +0.110 ns |
+| t0049 | 1.850 ns, 541 MHz | infeasible | -0.518 ns |
+| t0050 | 2.375 ns, 421 MHz | infeasible | -0.127 ns |
+| t0051 | 2.637 ns, 379 MHz | valid | +0.023 ns |
+| t0052 | 2.506 ns, 399 MHz | valid | +0.007 ns |
+| t0053 | 2.440 ns, 410 MHz | valid | +0.015 ns |
+| t0054 | 2.407 ns, 415 MHz | infeasible | -0.064 ns |
+| t0055 | 2.423 ns, 413 MHz | infeasible | -0.022 ns |
+| t0056 | 2.431 ns, 411 MHz | valid | +0.00006 ns |
+| t0057 (best) | 2.427 ns, 412 MHz | valid | +0.021 ns |
+| t0058 | 2.425 ns, 412 MHz | infeasible | -0.066 ns |
+| t0059 | 2.426 ns, 412 MHz | infeasible | -0.040 ns |
+
+It passed the best random trial (408 MHz, trial 17) at trial 6. This is the reference to beat.
+
+Limits:
+- Near the limit the slack is not monotonic: one ps less moves it from +0.021 to -0.040 ns. So
+  2.427 ns is a limit found by this path, not the limit of `gcd`. A shorter period may pass.
+- The gain over random search is 1 %, with the published settings only. Bisection for each
+  setting was not tried.
+
+Control: t0060 repeated t0057. Same DEF and netlist.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
