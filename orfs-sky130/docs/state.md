@@ -23,6 +23,8 @@ Last update: 2026-12-29
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
+- Public site with the papers and the flow metrics, in the separate repo `puces-ia`. After a
+  new run, `python3 scripts/collecter.py` in that repo reads `runs/`, then commit and push.
 
 ## In progress (who, what, branch)
 - Nothing. Tracks A and B are both free.

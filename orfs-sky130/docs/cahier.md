@@ -50,7 +50,9 @@ qu'il faut en retenir.
 - **Netlist :** la liste des cellules du circuit et de leurs connexions.
 - **CTS :** la construction de l'arbre d'horloge, qui amène l'horloge aux registres.
 - **Fixture :** un fichier d'exemple figé, utilisé par les tests à la place d'un run.
-- **fmax :** la fréquence maximale que le circuit tient d'après l'analyse de timing.
+- **fmax :** ~~la fréquence maximale que le circuit tient d'après l'analyse de timing.~~ → **Corrigé le 2026-12-29 :** la fréquence
+  maximale entre registres. Les chemins vers les broches n'y sont pas comptés, donc un slack
+  négatif peut exister avec une bonne fmax.
 - **Chemin critique :** le chemin dont le slack est le plus mauvais. C'est lui qui
   limite la fréquence.
 - **Période minimale :** la plus courte période d'horloge que le circuit tient. C'est
@@ -367,4 +369,19 @@ sans chiffre sont seulement relues. Le contrôle ne dit pas non plus si les rapp
 d'OpenROAD sont justes : il vérifie que le PDF les cite bien et qu'ils sont cohérents.
 **Question pour réviser :** pourquoi le script de contrôle ne réutilise-t-il pas le code qui
 produit les données des schémas ?
+**Avec mes mots :**
+
+### 2026-12-29 - Un site pour suivre le projet, et le piège de fmax (Claude)
+**But :** suivre les papiers et le flow depuis un téléphone, et partager une page.
+**Fait :** le site https://puces-ia.faiz-mohammad-perso.workers.dev montre les papiers, la
+veille de la semaine et les mesures de chaque étape. Il lit les runs avec `flow_page.py`.
+**Problème et cause :** au placement, à 2,5 ns, le pire slack est de -0,09 ns, mais fmax vaut
+401 MHz, au-dessus des 400 MHz visés. Les deux chiffres semblaient se contredire. Le rapport
+`3_detailed_place.rpt` l'explique : le chemin en retard va d'un registre à la broche
+`resp_msg[15]`. Le pire chemin entre deux registres a +0,01 ns, et fmax ne regarde que ceux-là.
+**Fausse piste :** mon test supposait que fmax et slack disent toujours la même chose.
+**Leçon :** fmax seule ne suffit pas. C'est le pire slack qui décide.
+**Vérifié / supposé :** les slacks, fmax et le chemin sont lus dans le rapport.
+**Question pour réviser :** pourquoi un chemin vers une broche de sortie peut-il être en retard
+alors que tous les chemins entre registres sont à l'heure ?
 **Avec mes mots :**
