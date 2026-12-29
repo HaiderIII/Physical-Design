@@ -22,7 +22,8 @@ Last update: 2026-12-29
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Nothing. Tracks A and B are both free.
+- Claude Opus 5.6: PDF notebook, more readable figures drawn from the run data, and a
+  script that checks every figure and formula (`main`). Tracks A and B are free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
