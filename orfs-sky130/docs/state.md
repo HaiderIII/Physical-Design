@@ -19,20 +19,21 @@ Last update: 2026-12-29
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Nothing. Tracks A and B are both free.
+- Claude Opus 5.6: local page to follow the flow and compare runs,
+  `scripts/flow_page.py` (`main`). Tracks A and B are free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
 - Track B: build the harness in `agent/`, without any LLM call.
 
-## Open question for the owner
+## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
-has -1.24 ns at its default 1.1 ns clock, so it would be rejected. Either choose a
-slower clock for the baseline, or change the rule. Nothing was changed.
+has -1.24 ns at its default 1.1 ns clock, so it would be rejected. The owner
+chose a slower clock for the baseline and kept the rule.
 
-A 2.5 ns clock gives a run that passes this rule (0 DRC, setup +0.034 ns, hold
-+0.560 ns). The owner still has to decide whether it becomes the reference.
+The reference is now 2.5 ns, variant `clk2p5`. It passes the rule (0 DRC, setup
++0.034 ns, hold +0.560 ns), but with a very small setup margin.
 
 ## Clock comparison (2026-12-29, gcd, one run each)
 `scripts/run_orfs.sh gcd 2.5` copies the published SDC and changes only the clock

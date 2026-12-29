@@ -29,6 +29,10 @@ Do not guess metric names in track B: wait for the fixture from track A.
 2. `infeasible`: DRC errors, or setup or hold slack below zero. Kept in the log.
 3. `valid`: ranked by the objective.
 
+Reference clock for `gcd`: 2.5 ns, decided by the owner on 2026-12-29. The published
+1.1 ns gives -1.24 ns of setup slack, so its baseline would be `infeasible`. Run it
+with `scripts/run_orfs.sh gcd 2.5` (variant `clk2p5`). The rule above is unchanged.
+
 First objective: smallest core area, at a fixed clock. Report power and slack
 beside it. The verdict must not depend on the LLM. For later training
 experiments, the same verdict and score can serve as a reward.
