@@ -39,6 +39,16 @@ qu'il faut en retenir.
 - **DRC :** la vérification des règles de dessin imposées par le fabricant.
 - **PPA :** puissance, performance, surface.
 - **Digest :** l'empreinte exacte d'une image Docker. Un tag peut changer, pas elle.
+- **Image / conteneur :** l'image est un modèle figé qui contient les outils ; le
+  conteneur est une exécution de cette image.
+- **Démon Docker (`dockerd`) :** le programme, lancé en root, qui crée vraiment les
+  conteneurs. La commande `docker` lui envoie seulement des demandes.
+- **Socket :** un point de contact entre deux programmes, ici un fichier par lequel
+  `docker` parle au démon.
+- **Swap :** l'espace qui prend le relais quand la RAM est pleine, bien plus lent.
+- **zram :** un swap compressé, gardé dans la RAM au lieu du disque.
+- **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
+  compte sans montrer l'adresse personnelle.
 
 ## Journal
 
@@ -69,4 +79,38 @@ L'image est x86, donc émulée sur un Mac M4.
 
 **Leçon :** plusieurs avis se complètent, mais seul un run apporte une preuve.
 **Question pour réviser :** pourquoi l'agent ne doit-il pas pouvoir changer l'horloge ?
+**Avec mes mots :**
+
+### 2026-12-29 - État des lieux et installation sur l'IdeaPad (Claude)
+**But :** savoir ce que la machine a déjà, puis n'ajouter que ce qui manque.
+**Fait :**
+- Machine : IdeaPad 5 14ARE05, Ryzen 7 4800U, Ubuntu 26.04.1, amd64, 112 Gio
+  libres, 14 Gio de RAM visibles, 11 Gio de swap (fichier et zram).
+- Outils déjà présents : git 2.53.0, gh 2.46.0, curl 8.18.0, Python 3.14.4 et
+  Docker 29.1.3. Aucun paquet installé, aucune commande sudo.
+- `docker run --rm hello-world`, sans sudo : code de sortie 0.
+- gh et ce dépôt passés de SSH à HTTPS, puis `gh auth setup-git`. Adresse noreply
+  réglée pour ce dépôt seulement (`git config --local`).
+
+**Choix :** garder le paquet `docker.io` d'Ubuntu au lieu de `docker-ce`, le paquet
+du dépôt officiel de Docker. C'est le même moteur, et rien n'est à désinstaller.
+**Problèmes et fausses pistes :**
+- ~~Rien n'est installé sur la machine.~~ → **Corrigé le 2026-12-29 :** presque tout
+  y était, parce que Docker avait été installé en octobre et que le dépôt était
+  déjà cloné, sur une autre branche et en retard.
+- Le service Docker était arrêté, ce qui ressemblait à une panne. Cause : il démarre
+  à la demande. Son socket écoute, et la première commande `docker` le réveille.
+- ~~`docker pull hello-world` ne change rien, l'image est déjà là.~~ → **Corrigé le
+  2026-12-29 :** le tag pointait vers une version plus récente. Elle a été
+  téléchargée et l'ancienne image a perdu son nom.
+
+**Leçon :** vérifier avant d'installer. Et un tag bouge vraiment : on vient de le voir,
+c'est pour cela que le script fixe l'image du flow par son digest.
+**À retenir :** être dans le groupe `docker` équivaut à être root. Le démon est root et
+obéit à ce groupe : `docker run -v /:/host` donne accès à tout le disque.
+**Vérifié / supposé :** les versions, hello-world et l'envoi vers GitHub sont vérifiés.
+Que la RAM suffise pour `gcd` est supposé : seuls 4,8 Gio étaient disponibles avec
+les applications ouvertes, alors que le conteneur peut en prendre 12.
+**Question pour réviser :** pourquoi `docker` marche-t-il sans sudo, alors que créer un
+conteneur demande des droits root ?
 **Avec mes mots :**
