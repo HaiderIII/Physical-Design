@@ -73,6 +73,8 @@ qu'il faut en retenir.
 - **SDC :** le fichier des contraintes de timing, dont la période d'horloge.
 - **Variante :** un jeu de réglages d'un même design, rangé dans son propre dossier.
 - **Banc d'essai :** le programme qui lance les essais, lit les mesures et donne le verdict.
+- **Violation d'antenne :** pendant la fabrication, un long fil accumule des charges et peut abîmer un
+  transistor. Une petite diode les évacue.
 - **LLM :** un grand modèle de langage, un programme qui lit et écrit du texte, comme Claude.
 - **Médiane / moyenne :** la valeur du milieu / la somme divisée par le nombre. Une seule très grosse
   erreur change beaucoup la moyenne, presque pas la médiane.
@@ -616,4 +618,25 @@ portes qu'il cite existent dans les rapports. Que ses causes soient justes n'est
 le test de diagnostic. Son premier essai, à 1,1 ns, est l'horloge publiée par ORFS, et il l'écrit :
 il connaissait donc déjà ce circuit.
 **Question pour réviser :** pourquoi 18 verdicts justes sur 20 ne montrent-ils pas qu'il comprend ?
+**Avec mes mots :**
+
+### 2026-12-29 - La première puce riscv32i (Claude)
+**But :** voir si le flow marche sur un vrai processeur, et combien de temps il prend.
+**Fait :** t0103, avec les réglages publiés par ORFS et une horloge de 6,0 ns.
+**Résultat :** le flow va au bout en 7 minutes, avec 1,4 Go de mémoire et aucune erreur DRC. Mais la
+puce est trop lente de 0,33 ns : elle n'est pas valide. Le cœur est 27 fois plus grand que celui de
+notre meilleure puce gcd du LLM, t0100.
+**Problèmes et causes :**
+- Le fichier de contraintes d'ORFS a une faute : un `$` de trop dans `lappend $non_clock_inputs`. La
+  liste des entrées reste vide. Le journal le confirme : 65 entrées n'ont pas de délai. Les chemins
+  qui partent des entrées ne sont donc pas contrôlés. On garde le fichier tel quel, pour comparer.
+- Le résumé d'ORFS donnait de faux nombres d'erreurs de routage. Après le premier routage, OpenROAD a
+  trouvé 3 violations d'antenne, ajouté 3 diodes, puis routé une deuxième fois. Le résumé écrase les
+  nombres du premier routage. Le site lit maintenant le journal du routeur.
+**Leçon :** « 0 erreur de timing » ne vaut que pour les chemins contrôlés. Il faut toujours lire les
+avertissements.
+**Vérifié / supposé :** les 65 entrées sont comptées par OpenROAD. On n'a pas mesuré la lenteur des
+chemins non contrôlés.
+**Question pour réviser :** pourquoi une puce peut-elle avoir une marge positive et quand même être
+trop lente ?
 **Avec mes mots :**
