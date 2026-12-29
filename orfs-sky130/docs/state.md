@@ -31,14 +31,15 @@ Last update: 2026-12-29
   errors, run `scripts/drc_passes.sh gcd <variant>` here first.
 
 - Milestone 3, first half: random search on `gcd`, 20 trials. See "Random search".
+- Milestone 3, random search with the speed goal (task `gcd-speed`), 20 trials. See "Random
+  search, fastest chip".
+- `scripts/substeps.py`: the sub-steps of a run (state, time, commands, measures), finished or
+  still running. The public site uses it, also live (`scripts/direct.py` in the site repo).
 - `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Milestone 3, random search with the new goal (task `gcd-speed`): Claude, branch `main`,
-  since 2026-12-29. Fixed before the first run: 20 trials, seed 1, goal = shortest clock
-  period among valid trials. The entrant picks the clock, between 0.8 and 5.0 ns, the range
-  ORFS publishes for `gcd`, and the same three settings as before. Verdict unchanged.
+- Nothing.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
@@ -107,6 +108,36 @@ Limits:
   0.7 % over t0021 (4414 against 4444 um2). This goal cannot show that an LLM is better.
 - Near the limit, timing does not follow utilization: 48 and 49 pass, 42, 44 and 45 failed once.
   Margins are a few ps. No trial was repeated here; earlier repeats gave identical results.
+
+## Random search, fastest chip (2026-12-29, gcd-speed, 20 trials, seed 1)
+```bash
+.venv/bin/python -m agent --task gcd-speed random --trials 20 --seed 1
+```
+Fixed before the first run (commit `bcc96ac`): 20 trials, seed 1, clock between 0.8 and 5.0 ns
+(range published by ORFS), same three settings, goal = shortest period among valid trials.
+Every trial finished: 13 valid, 7 infeasible, all 7 because of setup timing. DRC is 0 in all 20.
+
+| Trial | Clock | Utilization | Density add-on | Cluster | Verdict | Setup slack |
+|-------|-------|-------------|----------------|---------|---------|-------------|
+| t0043 (best) | 2.452 ns, 408 MHz | 48 | 0.100 | 139 | valid | +0.002 ns |
+| t0045 | 2.342 ns, 427 MHz | 32 | 0.083 | 54 | infeasible | -0.065 ns |
+| t0041 | 2.932 ns, 341 MHz | 36 | 0.187 | 118 | valid | +0.078 ns |
+| t0033 | 3.074 ns, 325 MHz | 20 | 0.004 | 176 | valid | +0.150 ns |
+
+Best so far: 283 MHz after 2 trials, 325 after 7, 341 after 15, 408 after 17.
+
+Limits:
+- The limit of `gcd` with these settings is not known. No trial tested a clock between 2.342
+  and 2.452 ns.
+- Random search wastes most trials far from the limit: 18 of the 20 clocks are more than 15 %
+  away from 2.452 ns. A plain bisection on the clock would get close with fewer trials. The LLM
+  must be compared with that too, not only with chance.
+- One seed only, no trial repeated.
+- Trial times are not comparable: the laptop dropped to 0.4 GHz several times (package power
+  3 to 4 W, on mains, 68 C, battery not charging). t0042 took 374 s of the 600 s allowed.
+  Results do not depend on speed, but a trial could hit the time limit.
+
+Control: t0026 ran the new task with the clock and settings of t0021. Same DEF and netlist.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline

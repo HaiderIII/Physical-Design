@@ -89,6 +89,12 @@ qu'il faut en retenir.
 - **Passage de routage :** le routeur pose tous les fils, compte ses erreurs, puis recommence là
   où il y en a, jusqu'à zéro.
 - **Chute de tension (IR drop) :** la tension perdue dans les fils d'alimentation.
+- **Dichotomie :** chercher une limite en coupant l'intervalle en deux à chaque essai.
+- **Sous-étape :** une partie d'une étape du flow, avec son propre journal. Notre script en suit 21 pour gcd.
+- **Signature (clé privée / clé publique) :** la clé privée signe un message, la clé publique
+  vérifie seulement qui l'a signé. On peut donc montrer la clé publique à tout le monde.
+- **Maximiseur de trombones :** une histoire connue sur l'IA. Une machine dont le seul but est de
+  fabriquer des trombones finit par tout transformer en trombones. Le danger vient du but.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -496,4 +502,44 @@ chaque passage, la même longueur de fils et le même nombre de vias que le vrai
 d'erreurs dessinées est égal à la mesure du deuxième passage.
 **Question pour réviser :** pour t0021, le routeur compte 113 erreurs, puis 41, puis 62, puis 0.
 Pourquoi le nombre peut-il remonter en cours de route ?
+**Avec mes mots :**
+
+### 2026-12-29 - Vingt essais au hasard pour la puce la plus rapide (Claude)
+**But :** refaire la mesure du hasard avec un but plus utile : la fréquence la plus haute qui
+passe toutes les règles.
+**Fait :** l'horloge est devenue un réglage, tiré entre 0,8 et 5,0 ns (plage publiée par ORFS).
+Les règles ont été écrites et publiées avant le premier essai : 20 essais, graine 1.
+**Résultat :** 13 essais valides, 7 trop lents pour leur horloge. Le meilleur est t0043 :
+2,452 ns, soit 408 MHz, avec 0,002 ns de marge. Aucune erreur DRC.
+**Problème et cause :** l'empreinte du fichier SDC change avec l'horloge. Enlever ce contrôle aurait
+été facile, mais un essai aurait alors pu changer autre chose dans ce fichier. Le banc calcule donc
+l'empreinte attendue à partir du fichier publié et de la seule horloge demandée.
+**Problème et cause :** le PC est tombé plusieurs fois à 400 MHz pendant les essais. Les mesures
+montrent 3 à 4 W pour le processeur, 68 °C, et une batterie branchée qui ne charge pas. La cause
+probable est l'alimentation, pas la chaleur. Cela ralentit les essais sans changer leur résultat.
+**Leçon :** le hasard perd beaucoup d'essais loin de la limite. Il lui a fallu 17 essais pour
+dépasser 341 MHz. Une simple dichotomie irait plus vite. Il faudra donc comparer le LLM à elle
+aussi : battre le hasard ne suffit pas.
+**Vérifié / supposé :** un essai de contrôle (t0026) redonne t0021 octet par octet avec le nouveau
+code. La vraie limite de gcd reste inconnue : aucun essai n'a testé entre 2,342 et 2,452 ns.
+**Question pour réviser :** t0045 vise 427 MHz et rate de 0,065 ns. Est-ce que gcd peut quand même
+dépasser 408 MHz ?
+**Avec mes mots :**
+
+### 2026-12-29 - Les sous-étapes et le direct (Claude)
+**But :** voir sur le site chaque sous-étape du flow, ses commandes, et suivre un run pendant
+qu'il tourne.
+**Fait :** `scripts/substeps.py` lit les journaux. Pendant une sous-étape, ORFS écrit
+`<nom>.tmp.log`, puis le renomme `<nom>.log` à la fin : on sait donc toujours où en est le run. Le
+site reçoit cet état toutes les secondes, avec une signature.
+**Problèmes et causes :**
+- `flow_page.py` ne voyait plus les runs en cours : depuis le banc d'essai, un run n'ouvre que ses
+  propres dossiers, et le script cherchait `runs/` en entier. Corrigé.
+- Le journal du routeur donne 102 erreurs au premier passage de t0021, puis 113 deux lignes plus
+  loin. Il les recompte à la fin du passage. Seul le deuxième nombre est égal aux mesures.
+**Leçon :** un nombre trouvé dans un journal doit être comparé à une autre source.
+**Vérifié / supposé :** les erreurs par passage sont égales aux mesures pour les 37 runs comparés.
+Le direct a été vu en ligne avec t0046. Huit envois faux ou abîmés ont été refusés.
+**Question pour réviser :** pourquoi peut-on mettre la clé publique dans le dépôt, mais jamais la
+clé privée ?
 **Avec mes mots :**
