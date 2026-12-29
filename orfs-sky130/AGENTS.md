@@ -5,7 +5,7 @@ the only channel they share.
 
 ## Before starting
 1. `git pull --rebase`, then read `git log --oneline -15` and `git status`.
-2. Read `docs/state.md`, then `docs/agent-brief.md`.
+2. Read `docs/state.md`, then `docs/plan.md` (`docs/agent-brief.md` is background).
 3. Write what you are taking on under "In progress" in `docs/state.md`, commit
    and push it. Do not take a task another model has listed.
 
