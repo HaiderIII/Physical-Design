@@ -1,0 +1,72 @@
+# Cahier de notes
+
+Ce cahier sert à apprendre : ce qui a été fait, pourquoi, ce qui a raté et ce
+qu'il faut en retenir.
+
+## Règles
+- On n'efface jamais. Une erreur est ~~rayée~~, puis corrigée juste après, avec
+  la date et la raison : ~~ancien texte~~ → **Corrigé le AAAA-MM-JJ :** nouveau
+  texte, parce que…
+- Les nouvelles entrées vont à la fin. Une entrée par étape utile, dans le même
+  commit que le travail.
+- On distingue ce qui a été **vérifié** (commande et résultat) de ce qui est
+  **supposé**.
+- Tout terme nouveau est expliqué en une phrase, dans le glossaire.
+- Seule exception à la première règle : une clé, un mot de passe ou une donnée
+  privée se retire tout de suite, et la clé se révoque.
+- « Avec mes mots » est réservé à l'humain du projet. Une IA ne le remplit pas.
+
+## Modèle d'entrée
+
+```text
+### AAAA-MM-JJ - Titre (auteur)
+**But :**
+**Fait :** commandes importantes et résultat
+**Problème et cause :**
+**Leçon :**
+**Vérifié / supposé :**
+**Question pour réviser :**
+**Avec mes mots :**
+```
+
+## Glossaire
+- **RTL vers GDS :** le passage du code Verilog au dessin final de la puce.
+- **ORFS :** OpenROAD-flow-scripts, les scripts qui enchaînent toutes ces étapes.
+- **PDK :** les fichiers qui décrivent une technologie de fabrication, ici sky130.
+- **Slack :** la marge de temps d'un chemin. Négative, le signal arrive trop tard
+  (setup) ou change trop tôt (hold).
+- **WNS / TNS :** le pire slack négatif / la somme des slacks négatifs.
+- **DRC :** la vérification des règles de dessin imposées par le fabricant.
+- **PPA :** puissance, performance, surface.
+- **Digest :** l'empreinte exacte d'une image Docker. Un tag peut changer, pas elle.
+
+## Journal
+
+### 2026-12-24 - Premier essai sur le Mac (Claude)
+**But :** préparer ORFS avec Docker.
+**Fait :** image choisie, téléchargée et vérifiée. Aucun design lancé.
+**Problème et cause :** seulement 25 Gio libres. La session graphique s'est aussi
+fermée peu après l'ouverture de Docker Desktop, sans que la cause soit prouvée.
+**Leçon :** vérifier l'espace disque et l'architecture avant de choisir la machine.
+L'image est x86, donc émulée sur un Mac M4.
+**Question pour réviser :** pourquoi figer l'image par son digest et non par son tag ?
+**Avec mes mots :**
+
+### 2026-12-29 - Passage sur l'IdeaPad et choix du plan (Claude)
+**But :** changer de machine et comparer les avis de Mistral, Claude et ChatGPT.
+**Fait :** script adapté à Linux (relu, jamais exécuté), plan écrit dans `plan.md`.
+**Corrections :**
+- ~~Attendre que `gcd` tourne avant de coder quoi que ce soit.~~ → **Corrigé le
+  2026-12-29 :** l'infrastructure se code en parallèle, parce qu'elle ne dépend
+  pas des résultats. Seule la lecture des métriques attend un vrai fichier.
+- ~~Reprendre le code de `eda-copilot-openroad`.~~ → **Corrigé le 2026-12-29 :** il
+  sert de référence, parce qu'il génère du Tcl et n'a pas de tests, alors que ce
+  projet pilote ORFS avec `make`.
+- ~~Lire les métriques dans `metrics.json`.~~ → **Corrigé le 2026-12-29 :** ORFS
+  écrit `metadata.json`, d'après sa documentation.
+- ~~Le mot « reward » est à éviter.~~ → **Corrigé le 2026-12-29 :** on dit « score »
+  tant que rien n'est entraîné. Le même score pourra servir de reward plus tard.
+
+**Leçon :** plusieurs avis se complètent, mais seul un run apporte une preuve.
+**Question pour réviser :** pourquoi l'agent ne doit-il pas pouvoir changer l'horloge ?
+**Avec mes mots :**

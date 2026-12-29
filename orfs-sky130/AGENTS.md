@@ -18,6 +18,14 @@ the only channel they share.
 - Two models at once: each uses its own clone or `git worktree`, never the same
   working folder.
 
+## Notebook
+The owner is doing this project to learn. Keep `docs/cahier.md` (in French) up to
+date in the same commit as the work: what was done, why, what failed, the lesson.
+Never delete or silently rewrite an entry: strike it through with `~~old~~`, then
+add the dated correction and its reason. Secrets are the only exception. Leave
+"Avec mes mots" empty, it belongs to the owner. If two models add entries at the
+same time, keep both.
+
 ## Before stopping
 Update `docs/state.md`, commit and push. Leave nothing uncommitted.
 
