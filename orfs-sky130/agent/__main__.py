@@ -11,7 +11,9 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
 Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
 """
 import argparse
+import json
 import sys
+from dataclasses import asdict
 
 from pydantic import ValidationError
 
@@ -61,6 +63,7 @@ def main() -> int:
     model.add_argument("--trials", type=int, required=True)
     foreseen = commands.add_parser("predictions", help="how well an LLM entrant foresaw its results")
     foreseen.add_argument("--entrant", required=True)
+    foreseen.add_argument("--json", action="store_true", help="for another program, such as the public site")
     commands.add_parser("log", help="list the trials, best valid one last")
     args = parser.parse_args()
     bench = Bench(TASKS[args.task])
@@ -79,7 +82,8 @@ def main() -> int:
             llm_search(bench, args.trials, lambda record: print(show(record), flush=True))
         records = bench.log.records()
         if args.command == "predictions":
-            print("\n".join(grade([r for r in records if r.entrant == args.entrant and r.task == bench.task and r.outcome not in NOT_COUNTED]).lines()))
+            grades = grade([r for r in records if r.entrant == args.entrant and r.task == bench.task and r.outcome not in NOT_COUNTED])
+            print(json.dumps(asdict(grades)) if args.json else "\n".join(grades.lines()))
             return 0
     except (ValidationError, Busy, LogError, RuntimeError) as error:
         print(error, file=sys.stderr)
