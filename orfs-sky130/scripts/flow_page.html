@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi du flow</title>
+<style>
+:root{color-scheme:light;--page:#fff;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e2e2df;--axis:#c9c9c4;
+--sel:#257de0;--cmp:#f47230;--other:#c4c4bf;--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--wash:#efefec}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#191919;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2c2c;--axis:#444;
+--sel:#338ced;--cmp:#e76624;--other:#4d4d4d;--wash:#242424}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:28px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:600;margin:40px 0 12px}
+h3{font-size:14px;font-weight:600;margin:0}
+p{margin:0}.muted{color:var(--ink2)}.small{font-size:13px}
+code,pre{font-family:"Geist Mono",ui-monospace,monospace;font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+label{font-size:13px;color:var(--ink2);display:grid;gap:4px}
+select,button{font:inherit;color:inherit}
+select{background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;min-width:190px}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.card{border-top:1px solid var(--axis);padding-top:12px}
+.verdict{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:20px}
+.verdict b{font-size:20px;font-weight:600}
+.ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;flex:none;color:#fff;font-size:12px;font-weight:700;line-height:1}
+.ic.good{background:var(--good)}.ic.bad{background:var(--bad)}.ic.warn{background:var(--warn);color:#191919}.ic.idle{background:none;border:1.5px solid var(--axis)}
+.ic.run{background:none;border:2.5px solid var(--sel);border-right-color:transparent;animation:t 1s linear infinite}
+@keyframes t{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.ic.run{animation:none}}
+.flow{display:grid;grid-template-columns:repeat(7,1fr);gap:0;list-style:none;margin:0;padding:0}
+.flow li{position:relative;padding-right:22px}
+.flow li:last-child{padding-right:0}
+.flow li:not(:last-child)::after{content:"";position:absolute;right:0;top:50%;width:22px;height:1.5px;background:var(--axis)}
+.flow li.done:not(:last-child)::after{background:var(--ink)}
+.node{width:100%;height:100%;text-align:left;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:12px;cursor:pointer;display:grid;gap:4px;align-content:start}
+.node:hover{background:var(--wash)}
+.node[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.node .t{font-weight:600;overflow-wrap:anywhere}
+.detail{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.detail pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wash);border-radius:6px;padding:10px;margin:8px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:20px 24px}
+.tile .v{font-size:24px;font-weight:600;line-height:1.25;margin-top:2px;white-space:nowrap}
+.charts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.charts svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:7px}.legend i{width:16px;height:2.5px;border-radius:2px}
+svg text{fill:var(--ink2);font:11.5px Geist,system-ui,sans-serif}svg text.val{fill:var(--ink);font-weight:600}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink2);font-size:13px}th:first-child,td:first-child,.l{text-align:left}
+tbody tr.on{background:var(--wash)}
+.pick{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--axis)}
+.st{display:inline-flex;align-items:center;gap:7px}.st .ic{width:16px;height:16px;font-size:10px}
+.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.imgs a{color:inherit;text-decoration:none}.imgs img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#000;margin-bottom:6px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px #0002;display:none}
+#tip div{display:flex;align-items:center;gap:8px}#tip i{width:12px;height:2.5px}
+details summary{cursor:pointer;margin-top:12px}
+@media (max-width:900px){.flow{grid-template-columns:1fr;gap:18px}.flow li{padding:0}.flow li:not(:last-child)::after{right:auto;left:22px;top:100%;width:1.5px;height:18px}
+.node{grid-template-columns:20px 1fr auto;align-items:center}.detail,.charts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.imgs{grid-template-columns:repeat(2,1fr)}select{width:100%}main{padding:20px 16px 48px}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="tip" role="status"></div>
+<script>
+const DATA = /*DATA*/null;
+const $ = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === "class" ? e.className = v : k.startsWith("on") ? e[k] = v : v != null && e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null)); return e;
+};
+const S = (tag, props = {}, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+const fmt = (v, d = 0, unit = "", sign = false) => v == null ? "inconnu"
+  : v.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: sign ? "exceptZero" : "auto"}).replace("-", "−") + (unit ? "\u00a0" + unit : "");
+const dur = s => s == null ? "" : s < 60 ? fmt(s, s < 10 ? 1 : 0, "s") : Math.floor(s / 60) + "\u00a0min\u00a0" + String(Math.round(s % 60)).padStart(2, "0");
+const M = {
+  setup_ws: {n: "Slack setup", f: v => fmt(v, 2, "ns", true)}, setup_tns: {n: "TNS setup", f: v => fmt(v, 1, "ns")},
+  hold_ws: {n: "Slack hold", f: v => fmt(v, 2, "ns", true)}, area: {n: "Surface des portes", f: v => fmt(v, 0, "µm²")},
+  count: {n: "Portes", f: v => fmt(v)}, util: {n: "Utilisation", f: v => fmt(v == null ? null : v * 100, 0, "%")},
+  power: {n: "Puissance", f: v => fmt(v == null ? null : v * 1e3, 2, "mW")}, fmax: {n: "Fréquence max", f: v => fmt(v == null ? null : v / 1e6, 0, "MHz")},
+  setup_viol: {n: "Violations setup", f: v => fmt(v)}, router_drc: {n: "DRC routeur", f: v => fmt(v)},
+  klayout_drc: {n: "DRC KLayout", f: v => fmt(v)}, wirelength: {n: "Longueur des fils", f: v => fmt(v, 0, "µm")}};
+const VERDICT = {valid: ["good", "✓", "Valide"], infeasible: ["bad", "✕", "Non valide"], failed: ["bad", "!", "Échec"], running: ["run", "", "En cours"]};
+const STATE = {done: ["good", "✓", "terminée"], running: ["run", "", "en cours"], stopped: ["bad", "!", "arrêtée ici"], waiting: ["idle", "", "en attente"]};
+const icon = ([c, t]) => $("span", {class: "ic " + c, "aria-hidden": "true"}, t);
+const label = r => r.variant + (r.clock ? " · " + r.clock.toLocaleString("fr-FR") + " ns" : "");
+
+const runs = DATA.runs, hash = new URLSearchParams(location.hash.slice(1));
+const REF = {gcd: "clk2p5"}; // reference clock, docs/plan.md
+let sel = runs.find(r => r.live) || runs.find(r => r.id === hash.get("run")) || runs.find(r => r.variant === REF[r.design]) || runs[0];
+let cmp = runs.find(r => r.id === hash.get("vs")), stage = hash.get("etape");
+const peers = () => runs.filter(r => r.design === sel.design && r.platform === sel.platform);
+const go = (r, s) => { sel = r || sel; if (s !== undefined) stage = s; render(); };
+
+function flow() {
+  const ol = $("ol", {class: "flow"});
+  sel.stages.forEach(s => {
+    const st = STATE[s.state];
+    ol.append($("li", {class: s.state}, $("button", {class: "node", "aria-pressed": String(s.id === stage), onclick: () => go(null, s.id === stage ? null : s.id)},
+      icon(st), $("span", {class: "t"}, s.name), $("span", {class: "muted small"}, s.state === "done" && s.seconds != null ? dur(s.seconds) : st[2]))));
+  });
+  return ol;
+}
+function detail() {
+  const s = sel.stages.find(x => x.id === stage); if (!s) return null;
+  const left = $("div", {}, $("h3", {}, s.name), $("p", {class: "muted"}, s.text));
+  const ms = Object.entries(s.metrics).filter(([k]) => M[k]);
+  if (ms.length) left.append($("table", {}, $("tbody", {}, ...ms.map(([k, v]) => $("tr", {}, $("td", {}, M[k].n), $("td", {}, M[k].f(v)))))));
+  if (s.state === "done" && s.gui) left.append($("p", {class: "small muted", style: "margin-top:14px"}, "Ouvrir la puce à cette étape :"),
+    $("pre", {}, `scripts/view_gui.sh --gates ${sel.design} ${s.gui} ${sel.variant}`));
+  const right = $("div");
+  if (s.steps.length) right.append($("table", {}, $("thead", {}, $("tr", {}, $("th", {}, "Sous-étape"), $("th", {}, "Durée"), $("th", {}, "Mémoire max"))),
+    $("tbody", {}, ...s.steps.map(x => $("tr", {}, $("td", {}, $("code", {}, x.name)), $("td", {}, dur(x.seconds)), $("td", {}, fmt(x.memory_mb, 0, "Mio")))))));
+  else right.append($("p", {class: "muted"}, s.state === "waiting" ? "Pas encore commencée." : s.state === "running" ? "Les mesures arrivent à la fin de l'étape." : "Aucune mesure de durée."));
+  if (s.state === "stopped" && sel.errors.length) right.append($("p", {class: "small"}, "Dernières lignes utiles du log " + (sel.log || "") + " :"), $("pre", {}, sel.errors.join("\n")));
+  return $("div", {class: "card detail"}, left, right);
+}
+function tiles() {
+  const f = sel.final, c = cmp && cmp.final, box = $("div", {class: "tiles"});
+  for (const k of ["setup_ws", "hold_ws", "klayout_drc", "area", "power", "fmax"])
+    box.append($("div", {class: "card tile"}, $("div", {class: "small muted"}, M[k].n), $("div", {class: "v"}, M[k].f(f[k])),
+      c ? $("div", {class: "small muted"}, cmp.variant + " : " + M[k].f(c[k])) : null));
+  return box;
+}
+function nice(lo, hi) {
+  const raw = (hi - lo || Math.abs(hi) || 1) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * p).find(s => s >= raw);
+  const a = Math.floor(lo / step + 1e-9) * step, out = []; for (let v = a; v < hi + step * .999; v += step) out.push(+v.toFixed(10)); return out;
+}
+function chart(key, title, scale, unit, digits, zeroLimit) {
+  const W = 380, H = 230, L = 46, R = 62, T = 14, B = 26, ids = ["1", "2", "3", "4", "5", "6"];
+  const val = (r, i) => { const v = r.stages.find(s => s.id === ids[i]).metrics[key]; return v == null ? null : v * scale; };
+  const list = peers().filter(r => r !== sel && r !== cmp).map(r => [r, "var(--other)", 1.5]);
+  if (cmp) list.push([cmp, "var(--cmp)", 2]); list.push([sel, "var(--sel)", 2]);
+  const all = list.flatMap(([r]) => ids.map((_, i) => val(r, i))).filter(v => v != null);
+  const card = $("div", {class: "card"}, $("h3", {}, title), $("p", {class: "small muted"}, unit + ", à la fin de chaque étape"));
+  if (!all.length) { card.append($("p", {class: "muted"}, "Aucune mesure pour l'instant.")); return card; }
+  const ticks = nice(Math.min(0, ...all), Math.max(0, ...all)), lo = ticks[0], hi = ticks.at(-1);
+  const x = i => L + i * (W - L - R) / 5, y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title + " par étape", tabindex: 0});
+  const td = Math.max(0, -Math.floor(Math.log10(ticks[1] - ticks[0]) + 1e-9));
+  ticks.forEach(t => { svg.append(S("line", {x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--line)"}), S("text", {x: L - 7, y: y(t) + 4, "text-anchor": "end"}, fmt(t, td))); });
+  if (zeroLimit) svg.append(S("line", {x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}));
+  ["Synth.", "Floor.", "Place.", "Horl.", "Rout.", "Fin."].forEach((n, i) => svg.append(S("text", {x: x(i), y: H - 6, "text-anchor": "middle"}, n)));
+  const ends = [];
+  list.forEach(([r, color, w]) => {
+    const pts = ids.map((_, i) => [i, val(r, i)]).filter(p => p[1] != null); if (!pts.length) return;
+    svg.append(S("polyline", {points: pts.map(([i, v]) => x(i) + "," + y(v)).join(" "), fill: "none", stroke: color, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+    if (r === sel || r === cmp) { const [i, v] = pts.at(-1); svg.append(S("circle", {cx: x(i), cy: y(v), r: 4.5, fill: color, stroke: "var(--surface)", "stroke-width": 2})); ends.push({x: x(i) + 9, y: y(v) + 4, v}); }
+  });
+  if (ends.length < 2 || Math.abs(ends[0].y - ends[1].y) > 13) ends.forEach(e => svg.append(S("text", {class: "val", x: e.x, y: e.y}, fmt(e.v, digits))));
+  else { const e = ends.at(-1); svg.append(S("text", {class: "val", x: e.x, y: e.y}, fmt(e.v, digits))); }
+  const hair = S("line", {y1: T, y2: H - B, stroke: "var(--ink2)", visibility: "hidden"}); svg.append(hair);
+  let at = 5; const tip = document.getElementById("tip");
+  const show = i => { at = i; hair.setAttribute("x1", x(i)); hair.setAttribute("x2", x(i)); hair.setAttribute("visibility", "visible");
+    tip.replaceChildren($("div", {class: "muted"}, sel.stages[i].name), ...[...list].reverse().slice(0, 8).map(([r, c]) => $("div", {}, $("i", {style: "background:" + c}), $("b", {}, fmt(val(r, i), digits)), $("span", {class: "muted"}, r.variant))));
+    tip.style.display = "block"; const b = svg.getBoundingClientRect(), px = b.left + x(i) / W * b.width;
+    tip.style.left = Math.min(px + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = b.top + 10 + "px"; };
+  const hide = () => { tip.style.display = "none"; hair.setAttribute("visibility", "hidden"); };
+  svg.onpointermove = e => { const b = svg.getBoundingClientRect(); show(Math.max(0, Math.min(5, Math.round(((e.clientX - b.left) / b.width * W - L) / ((W - L - R) / 5))))); };
+  svg.onpointerleave = hide; svg.onblur = hide; svg.onfocus = () => svg.matches(":focus-visible") && show(at);
+  svg.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { e.preventDefault(); show(Math.max(0, Math.min(5, at + d))); } };
+  card.append(svg); return card;
+}
+function legend() {
+  const items = [[sel.variant + " (affiché)", "var(--sel)"]]; if (cmp) items.push([cmp.variant + " (comparé)", "var(--cmp)"]);
+  if (peers().some(r => r !== sel && r !== cmp)) items.push(["autres runs", "var(--other)"]);
+  return $("div", {class: "legend"}, ...items.map(([n, c]) => $("span", {}, $("i", {style: "background:" + c}), n)));
+}
+function table() {
+  const cols = ["setup_ws", "hold_ws", "router_drc", "klayout_drc", "area", "util", "power", "fmax"];
+  return $("div", {class: "card wrap"}, $("table", {}, $("thead", {}, $("tr", {}, $("th", {}, "Run"), $("th", {class: "l"}, "Verdict"), $("th", {}, "Horloge"), ...cols.map(k => $("th", {}, M[k].n)), $("th", {}, "Durée"))),
+    $("tbody", {}, ...peers().map(r => $("tr", {class: r === sel ? "on" : ""}, $("td", {}, $("button", {class: "pick", onclick: () => { if (cmp === r) cmp = sel; go(r); }}, r.variant)),
+      $("td", {class: "l"}, $("span", {class: "st"}, icon(VERDICT[r.verdict]), VERDICT[r.verdict][2])), $("td", {}, fmt(r.clock, 2, "ns")),
+      ...cols.map(k => $("td", {}, M[k].f(r.final[k]))), $("td", {}, dur(r.stages.reduce((a, s) => a + (s.seconds || 0), 0))))))));
+}
+function stageTable() {
+  const keys = ["setup_ws", "hold_ws", "area", "util", "power"], rs = [sel, cmp].filter(Boolean);
+  return $("details", {}, $("summary", {}, "Voir les chiffres étape par étape"), $("div", {class: "card wrap", style: "margin-top:10px"}, $("table", {},
+    $("thead", {}, $("tr", {}, $("th", {}, "Étape"), $("th", {class: "l"}, "Run"), ...keys.map(k => $("th", {}, M[k].n)))),
+    $("tbody", {}, ...sel.stages.slice(0, 6).flatMap((s, i) => rs.map(r => $("tr", {}, $("td", {}, r === sel ? s.name : ""), $("td", {class: "l"}, r.variant), ...keys.map(k => $("td", {}, r.stages[i].metrics[k] == null ? "–" : M[k].f(r.stages[i].metrics[k]))))))))));
+}
+function pick(name, list, value, change, none) {
+  const s = $("select", {onchange: e => change(list.find(r => r.id === e.target.value))}, ...(none ? [$("option", {value: ""}, none)] : []), ...list.map(r => $("option", {value: r.id}, (none ? "" : r.design + " · ") + label(r))));
+  s.value = value ? value.id : ""; return $("label", {}, name, s);
+}
+function render() {
+  const app = document.getElementById("app");
+  if (!runs.length) { app.replaceChildren($("h1", {}, "Suivi du flow"), $("p", {class: "muted"}, "Aucun run trouvé. Lance d'abord scripts/run_orfs.sh gcd 2.5, puis recharge cette page.")); return; }
+  if (!cmp || cmp === sel || !peers().includes(cmp)) cmp = hash.get("vs") === "" ? null : peers().find(r => r !== sel) || null;
+  if (sel.live && stage == null) stage = sel.stages.find(s => s.state === "running")?.id;
+  history.replaceState(null, "", "#" + new URLSearchParams({run: sel.id, vs: cmp ? cmp.id : "", ...(stage && !sel.live ? {etape: stage} : {})}));
+  const v = VERDICT[sel.verdict], gen = new Date(DATA.generated * 1000).toLocaleString("fr-FR", {dateStyle: "short", timeStyle: "medium"});
+  const elapsed = sel.live ? " depuis " + dur(Math.max(0, DATA.generated - sel.started)) : "";
+  app.replaceChildren(...[
+    $("header", {}, $("h1", {}, "Suivi du flow"), $("p", {class: "small muted"}, (DATA.watching ? "Mise à jour toutes les 2 s · " : "Photo prise le ") + gen)),
+    $("div", {class: "filters"}, pick("Run affiché", runs, sel, r => go(r)), pick("Comparé à", peers().filter(r => r !== sel), cmp, r => { cmp = r || null; hash.set("vs", r ? r.id : ""); render(); }, "aucun")),
+    $("div", {class: "verdict"}, icon(v), $("b", {}, v[2] + elapsed), $("span", {class: "muted"}, sel.reasons.join(", ") || (sel.verdict === "valid" ? "setup et hold tenus, 0 erreur DRC" : ""))),
+    $("h2", {}, "Les étapes"), flow(), detail(),
+    $("h2", {}, "Résultat final"), tiles(),
+    $("h2", {}, "Évolution au fil des étapes"), legend(),
+    $("div", {class: "charts"}, chart("setup_ws", "Slack setup", 1, "ns", 2, true), chart("area", "Surface des portes", 1, "µm²", 0), chart("power", "Puissance", 1e3, "mW", 2)),
+    $("p", {class: "small muted", style: "margin-top:8px"}, "Slack : en dessous de la ligne pointillée (0), le timing n'est pas tenu."), stageTable(),
+    $("h2", {}, "Tous les runs de " + sel.design), table(),
+    sel.images.length ? $("h2", {}, "La puce, run " + sel.variant) : null,
+    sel.images.length ? $("div", {class: "imgs"}, ...sel.images.map(i => $("a", {href: i.src, target: "_blank"}, $("img", {src: i.src, alt: i.name, loading: "lazy"}), i.name))) : null,
+  ].filter(Boolean));
+}
+render();
+if (DATA.watching) setTimeout(() => location.reload(), 2000);
+</script>
+</body>
+</html>

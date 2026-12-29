@@ -298,3 +298,22 @@ faut le refaire quand le cahier change.
 **Question pour réviser :** pourquoi garder une seule référence quand un texte existe en
 deux versions ?
 **Avec mes mots :**
+
+### 2026-12-29 - Une page pour suivre le flow (Claude)
+**But :** voir où en est un run, étape par étape, et comparer deux runs sans ouvrir les logs.
+**Fait :** `scripts/flow_page.py` lit les fichiers d'ORFS et écrit `runs/suivi.html`. Avec
+`--watch`, la page suit un run en direct.
+**Problème et cause :**
+- ~~Un run arrêté s'affiche correctement.~~ → **Corrigé le 2026-12-29 :** j'ai tué un run
+  pendant le placement, et la page montrait les sept étapes comme terminées. Pour un run
+  arrêté, le code ne vérifiait jamais que les fichiers existaient. Les runs réussis ne
+  pouvaient pas montrer cette erreur.
+- La page tient aussi compte des dates : un fichier plus vieux que celui de l'étape d'avant
+  vient d'un ancien run, donc il ne compte pas.
+
+**Leçon :** tester l'échec, pas seulement la réussite. Un outil de suivi sert surtout quand
+quelque chose casse.
+**Vérifié / supposé :** vérifié avec `gcd` seulement. Un design plus gros reste à essayer.
+**Question pour réviser :** pourquoi la présence d'un fichier ne suffit-elle pas à prouver
+qu'une étape du run actuel est finie ?
+**Avec mes mots :**

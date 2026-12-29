@@ -106,6 +106,22 @@ scripts/run_orfs.sh gcd
 start or stops the run below 12 GiB of free disk, and allows one run at a time.
 It completed `gcd` on the Linux laptop on 2026-12-29, never on the Mac.
 
+## Follow the flow and compare runs
+
+```bash
+scripts/flow_page.py --watch --open   # then start a run in another terminal
+scripts/flow_page.py --open           # one snapshot, no refresh
+```
+
+It writes `runs/suivi.html`, a local page with the seven stages, the time and
+metrics of each one, charts, a table of all runs and the chip images. Click a
+stage for its details. Nothing is sent to the network and `runs/` is only read,
+except for that one file. A run is `Valide` only if it passes the rule in
+`docs/plan.md`; a missing metric makes it `Échec`, never 0.
+
+Checked on 2026-12-29: two finished runs, a live run, a run killed during
+placement, an outdated stage file, and an empty folder.
+
 ## Problems
 
 ### Docker Desktop killed when the macOS session closed (2026-12-24)

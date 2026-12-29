@@ -14,13 +14,14 @@ Last update: 2026-12-29
 - `gcd` with a 2.5 ns clock closes timing, variant `clk2p5`. See "Clock comparison".
 - Illustrated PDF of the notebook: `docs/cahier-pdf/cahier.pdf`, state of 2026-12-29.
   `docs/cahier.md` stays the reference. Rebuild with `latexmk -pdf cahier.tex` there.
+- Page to follow the flow and compare runs: `scripts/flow_page.py`, see `docs/setup.md`.
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Claude Opus 5.6: local page to follow the flow and compare runs,
-  `scripts/flow_page.py` (`main`). Tracks A and B are free.
+- Claude Opus 5.6: new visual style for the PDF notebook, `docs/cahier-pdf/`
+  (`main`). Tracks A and B are free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
