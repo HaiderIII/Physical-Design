@@ -303,6 +303,21 @@ Budget, fixed before the first entrant: **12 trials each**, in this order: bisec
 (seed 1), TPE (seed 1, 5 random then 7 chosen). 48 trials of 7 min make one night. t0103 belongs to
 nobody, and no entrant is told about it. 12 steps of bisection bring 9 ns down to about 2 ps.
 
+## ibex, fastest chip: draft of the rules (2026-12-29, nothing has been run)
+A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files read in the pinned image.
+- Published design: clock 8.0 ns, utilization 50, density add-on 0.25, cluster size 20.
+- **Two published values are outside the ranges ORFS publishes for the same design**: the tuner explores
+  the clock from 9 to 16 ns and the density add-on from 0 to 0.2. With these ranges an entrant could not
+  even repeat the published design. Proposed: clock 4.0 to 16.0 ns (half the published clock, up to the end
+  of the ORFS range), density add-on 0 to 0.25, utilization 20 to 50, cluster 10 to 200.
+- The SDC uses `all_inputs -no_clocks`: the inputs get a delay, unlike `riscv32i`.
+- To do in the code, only after the `riscv32i` trials (all entrants must run the same code):
+  - `scripts/run_orfs.sh` hashes `designs/src/$DESIGN`, but the sources of ibex are in `designs/src/ibex_sv`;
+  - ibex has its own `fastroute.tcl`: hash it too, the config hash covers `config.mk` only;
+  - task `ibex-speed`, its ranges, and tests.
+- Run time and memory are unknown. Same method as before: one published run first, then the number of
+  trials, written here before the first entrant.
+
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
 has -1.24 ns at its default 1.1 ns clock, so it would be rejected. The owner
