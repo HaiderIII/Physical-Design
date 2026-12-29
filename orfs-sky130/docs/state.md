@@ -27,7 +27,7 @@ Last update: 2026-12-29
   new run, `python3 scripts/collecter.py` in that repo reads `runs/`, then commit and push.
 
 ## In progress (who, what, branch)
-- Nothing. Tracks A and B are both free.
+- Track B, harness in `agent/` without any LLM call: Claude, branch `main`, since 2026-12-29.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
