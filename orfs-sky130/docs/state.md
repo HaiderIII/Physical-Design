@@ -10,7 +10,8 @@ Last update: 2026-12-29
 - Plan revised after a third review: `docs/plan.md`.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Claude Opus 5.6, track A on the IdeaPad: machine check, then first `gcd` run
+  (`main`). Track B is free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
