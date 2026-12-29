@@ -6,6 +6,8 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
        .venv/bin/python -m agent --task gcd-speed random --trials 20 --seed 1
        .venv/bin/python -m agent --task gcd-speed bisect --trials 20
        .venv/bin/python -m agent --task gcd-speed tpe --trials 20 --seed 1
+       .venv/bin/python -m agent --task gcd-speed llm --trials 20      (Claude subscription, no API key)
+       .venv/bin/python -m agent --task gcd-speed predictions --entrant llm-opus-5-6
 Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
 """
 import argparse
@@ -14,11 +16,14 @@ import sys
 from pydantic import ValidationError
 
 from agent.bisection import bisect
+from agent.llm_search import llm_search
 from agent.log import LogError
 from agent.metrics import score
 from agent.models import SpeedParameters
+from agent.predictions import grade
 from agent.random_search import search
 from agent.runner import TIMEOUT_S, Bench, Busy
+from agent.search import NOT_COUNTED
 from agent.tasks import TASKS
 from agent.tpe_search import tpe_search
 
@@ -29,7 +34,9 @@ def show(record) -> str:
     settings = " ".join(record.parameters.make_args()) or "published settings"
     if record.task.goal == "speed":
         settings = f"clock={record.parameters.clock_ns:g} ns ({1000 / record.parameters.clock_ns:.0f} MHz) " + settings
-    return "  ".join(x for x in (record.trial, f"{record.verdict:10}", f"{record.seconds:6.1f} s", record.entrant, settings, area, "; ".join(record.reasons)) if x)
+    said = record.prediction
+    foreseen = f"predicted {said.verdict} {said.setup_ws_ns:+.3f} ns" if said else ""
+    return "  ".join(x for x in (record.trial, f"{record.verdict:10}", f"{record.seconds:6.1f} s", record.entrant, settings, area, foreseen, "; ".join(record.reasons)) if x)
 
 
 def main() -> int:
@@ -50,6 +57,10 @@ def main() -> int:
     learned = commands.add_parser("tpe", help="the search algorithm of AutoTuner, the third reference")
     learned.add_argument("--trials", type=int, required=True)
     learned.add_argument("--seed", type=int, required=True)
+    model = commands.add_parser("llm", help="an LLM that reads the timing reports and predicts")
+    model.add_argument("--trials", type=int, required=True)
+    foreseen = commands.add_parser("predictions", help="how well an LLM entrant foresaw its results")
+    foreseen.add_argument("--entrant", required=True)
     commands.add_parser("log", help="list the trials, best valid one last")
     args = parser.parse_args()
     bench = Bench(TASKS[args.task])
@@ -64,7 +75,12 @@ def main() -> int:
             bisect(bench, args.trials, lambda record: print(show(record), flush=True))
         if args.command == "tpe":
             tpe_search(bench, args.seed, args.trials, lambda record: print(show(record), flush=True))
+        if args.command == "llm":
+            llm_search(bench, args.trials, lambda record: print(show(record), flush=True))
         records = bench.log.records()
+        if args.command == "predictions":
+            print("\n".join(grade([r for r in records if r.entrant == args.entrant and r.task == bench.task and r.outcome not in NOT_COUNTED]).lines()))
+            return 0
     except (ValidationError, Busy, LogError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 2

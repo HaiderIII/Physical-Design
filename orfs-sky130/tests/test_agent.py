@@ -13,10 +13,13 @@ from unittest import mock
 
 from pydantic import ValidationError
 
+from agent import claude_cli
 from agent.bisection import bisect
+from agent.llm_search import llm_search, schema, timing_report
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
 from agent.models import Metrics, Parameters, SpeedParameters, Task
+from agent.predictions import grade
 from agent.random_search import draw, search
 from agent.runner import Bench, Busy
 from agent.tasks import GCD, GCD_SPEED
@@ -25,6 +28,68 @@ from agent.tpe_search import STARTUP, loss, next_parameters, tpe_search
 FIXTURES = Path(__file__).parent / "fixtures"
 SLOW = FIXTURES / "gcd_sky130hd_clk2p5_metadata.json"  # real run, 2.5 ns clock, timing met
 FAST = FIXTURES / "gcd_sky130hd_metadata.json"  # real run, 1.1 ns clock, timing violated
+
+
+REPORT = """==========
+finish report_worst_slack
+----------
+worst slack max 0.02
+==========
+finish report_checks -path_delay min
+----------
+a hold path
+==========
+finish report_checks -path_delay max
+----------
+     1    0.02    0.10    0.40    0.70 v SLOWEST/X (sky130_fd_sc_hd__buf_4)
+==========
+finish report_power
+----------
+"""
+
+
+def llm_answer(clock, evidence=(), predicted_verdict="valid", predicted_setup_slack_ns=0.01, **settings):
+    return {"cause": "a long path", "change": "another clock", "evidence": list(evidence), "predicted_verdict": predicted_verdict,
+            "predicted_setup_slack_ns": predicted_setup_slack_ns,
+            "settings": {"clock_ns": clock, "CORE_UTILIZATION": None, "PLACE_DENSITY_LB_ADDON": None, "CTS_CLUSTER_SIZE": None, **settings}}
+
+
+class SubscriptionTest(unittest.TestCase):
+    """What the Claude Code program writes, reduced to the fields that are read."""
+
+    def output(self, init={}, limit={}, model="claude-opus-5-6", result={}):
+        lines = [{"type": "system", "subtype": "init", "tools": ["StructuredOutput"], "mcp_servers": [], "apiKeySource": "none", **init},
+                 {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "isUsingOverage": False, **limit}},
+                 {"type": "assistant", "message": {"model": model, "content": [{"type": "tool_use", "name": "StructuredOutput", "input": {"answer": 400}}]}},
+                 {"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.02, **result}]
+        return "\n".join(map(json.dumps, lines)) + "\nnot json\n"
+
+    def test_an_answer_from_the_subscription(self):
+        self.assertEqual(claude_cli.read(self.output(), "claude-opus-5-6"), claude_cli.Answer({"answer": 400}, "claude-opus-5-6", 0.02))
+
+    def test_anything_else_is_refused(self):
+        for name, bad in {"API key": self.output(init={"apiKeySource": "ANTHROPIC_API_KEY"}), "billed": self.output(limit={"isUsingOverage": True}),
+                          "limit": self.output(limit={"status": "rejected"}), "tools": self.output(init={"tools": ["Bash", "StructuredOutput"]}),
+                          "other model": self.output(model="claude-haiku-5-5"), "error": self.output(result={"is_error": True, "result": "Login expired"}),
+                          "nothing": ""}.items():
+            with self.subTest(name), self.assertRaises(claude_cli.Unavailable):
+                claude_cli.read(bad, "claude-opus-5-6")
+
+    def test_no_key_and_no_session_reach_the_program(self):
+        with mock.patch.dict(os.environ, ANTHROPIC_API_KEY="x", ANTHROPIC_AUTH_TOKEN="x", CLAUDE_CODE_SESSION_ID="x"), mock.patch("subprocess.run") as run:
+            run.return_value.stdout = self.output()
+            claude_cli.ask("system", "question", schema(SpeedParameters), "claude-opus-5-6", "medium")
+        self.assertLessEqual(set(run.call_args.kwargs["env"]), set(claude_cli.KEPT))
+
+    def test_only_the_setup_part_of_the_report_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(timing_report(Path(folder)), "")
+            (Path(folder) / "6_finish.rpt").write_text(REPORT)
+            shown = timing_report(Path(folder))
+        self.assertIn("SLOWEST/X", shown)
+        self.assertIn("worst slack max 0.02", shown)
+        self.assertNotIn("a hold path", shown)
+        self.assertNotIn("report_power", shown)
 
 
 class ParametersTest(unittest.TestCase):
@@ -292,6 +357,85 @@ class BenchTest(unittest.TestCase):
         self.assertLess(max(valid), min(loss(r) for r in records if r.verdict != "valid"))
         with self.assertRaises(RuntimeError):
             next_parameters(records[1:3], 1, SpeedParameters)  # a trial is missing
+
+    def play_llm(self, answers, count, limit=2.4, stop_at=None):
+        """The LLM entrant with ready-made answers. Gives back the questions it was asked."""
+        bench, asked, answers = Bench(GCD_SPEED, self.runs, self.bench.script), [], iter(answers)
+        real = bench.run
+        def ask(system, question, wanted, model, effort):
+            asked.append(question)
+            answer = next(answers)
+            if isinstance(answer, Exception):
+                raise answer
+            return claude_cli.Answer(answer, model, 0.02)
+        def run(parameters, entrant, **notes):
+            (self.runs / "task_inputs.json").write_text(json.dumps(GCD_SPEED.inputs_for(parameters)))
+            mode = "not_ready" if len(bench.log.records()) == stop_at else "ok" if parameters.clock_ns >= limit else "late"
+            with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+                record = real(parameters, entrant, **notes)
+            if record.outcome == "completed":
+                (bench._folder("reports", record.trial) / "6_finish.rpt").write_text(REPORT.replace("SLOWEST", f"_{record.trial}_"))
+            return record
+        with mock.patch.object(bench, "run", run):
+            llm_search(bench, count, lambda record: None, ask)
+        return asked
+
+    def test_llm_reads_predicts_and_is_logged(self):
+        other = Bench(GCD_SPEED, self.runs, self.bench.script)
+        (self.runs / "task_inputs.json").write_text(json.dumps(GCD_SPEED.inputs_for(SpeedParameters(clock_ns=2.427))))
+        with mock.patch.dict(os.environ, FAKE_ORFS="ok"):
+            other.run(SpeedParameters(clock_ns=2.427), "bisection")
+        asked = self.play_llm([llm_answer(3.0), llm_answer(2.0, evidence=["_t0002_", "invented"]), llm_answer(2.5004, CORE_UTILIZATION=30)], 3)
+        first, second, third = [r for r in self.bench.log.records() if r.entrant == "llm-opus-5-6"]
+        self.assertNotIn("2.427", "".join(asked))  # nothing from another entrant
+        self.assertIn("No trial has been run yet", asked[0])
+        self.assertIn("_t0002_", asked[1])  # the timing report of its own trial
+        self.assertIn("you predicted: valid, setup slack 0.01 ns", asked[1])
+        self.assertIn("latest trial", asked[2])
+        self.assertIn("_t0002_", asked[2])  # the best valid trial is not the latest
+        self.assertIn("_t0003_", asked[2])
+        self.assertEqual((first.model, first.prompt_version, first.api_cost_usd), ("claude-opus-5-6", "1", 0.02))
+        self.assertEqual((second.verdict, second.prediction.evidence_found), ("infeasible", 1))
+        self.assertEqual(third.parameters, SpeedParameters(clock_ns=2.5, CORE_UTILIZATION=30))
+
+    def test_llm_wrong_answers_are_sent_back(self):
+        bad = [llm_answer(9.0), llm_answer(3.0, predicted_verdict="maybe")]
+        asked = self.play_llm([*bad, llm_answer(3.0)], 1)
+        self.assertIn("Your answer 1 was refused: clock_ns", asked[1])
+        self.assertIn("Your answer 2 was refused", asked[2])
+        self.assertEqual(self.bench.log.records()[0].api_cost_usd, 0.06)
+        with self.assertRaises(RuntimeError):
+            self.play_llm([llm_answer(3.0)] * 3, 2)  # always the same settings
+        with self.assertRaises(RuntimeError):
+            self.play_llm([], 2)  # and starting again gives no new chance
+        with self.assertRaises(RuntimeError):
+            llm_search(self.bench, 5)  # the clock is fixed in this task
+        self.assertEqual(len(self.bench.log.records()), 1)
+
+    def test_llm_goes_on_after_a_stop(self):
+        self.assertEqual(len(self.play_llm([llm_answer(3.0)], 1)), 1)
+        with self.assertRaises(claude_cli.Unavailable):
+            self.play_llm([claude_cli.Unavailable("limit reached")], 3)
+        self.assertEqual(len(self.bench.log.records()), 1)  # no trial was used
+        with self.assertRaises(RuntimeError):
+            self.play_llm([llm_answer(2.8)], 3, stop_at=1)  # the machine is not ready
+        self.assertEqual(len(self.play_llm([llm_answer(2.0)], 3)), 1)  # 2.8 is kept, not asked again
+        counted = [r for r in self.bench.log.records() if r.outcome != "environment"]
+        self.assertEqual([r.parameters.clock_ns for r in counted], [3.0, 2.8, 2.0])
+
+    def test_predictions_are_graded(self):
+        self.play_llm([llm_answer(3.0, predicted_setup_slack_ns=0.014), llm_answer(2.0, evidence=["_t0001_"]),
+                       llm_answer(2.1, predicted_verdict="infeasible", predicted_setup_slack_ns=-0.04)], 3)
+        result = grade(self.bench.log.records())
+        slack = json.loads(SLOW.read_text())["finish__timing__setup__ws"]
+        self.assertEqual((result.trials, result.verdicts_right, result.compared), (3, 2, 2))
+        self.assertAlmostEqual(result.slack_errors_ns[0], abs(slack - 0.014))
+        self.assertAlmostEqual(result.entrant_errors_ns[1], 0.01)
+        # The rule: 3.0 ns gave `slack`, so 2.0 ns should give slack - 1. Then 2.0 ns gave -0.05, so 2.1 ns should give +0.05.
+        self.assertAlmostEqual(result.rule_errors_ns[0], abs(slack - 1 + 0.05))
+        self.assertAlmostEqual(result.rule_errors_ns[1], 0.1)
+        self.assertEqual((result.entrant_right, result.rule_right, result.names, result.names_found), (1, 1, 1, 1))
+        self.assertEqual(len(result.lines()), 6)
 
     def test_clock_searches_need_a_free_clock(self):
         with self.assertRaises(RuntimeError):

@@ -520,7 +520,9 @@ l'empreinte attendue à partir du fichier publié et de la seule horloge demand�
 montrent 3 à 4 W pour le processeur, 68 °C, et une batterie branchée qui ne charge pas. ~~La cause
 probable est l'alimentation, pas la chaleur.~~ Correction du 2026-12-29 : plus tard, le PC est passé
 de 100 °C à 400 MHz en moins d'une minute, puis est resté à 400 MHz à 69 °C. La chaleur joue donc
-aussi un rôle, et le chargeur reste suspect. Cela ralentit les essais sans changer leur résultat.
+aussi un rôle, ~~et le chargeur reste suspect~~. Correction du 2026-12-29 : la batterie reste à 59 %
+parce que le mode « conservation » du PC est activé. « Ne charge pas » est donc normal, et n'accuse
+pas le chargeur. La chaleur reste la cause probable. Cela ralentit les essais sans changer leur résultat.
 **Leçon :** le hasard perd beaucoup d'essais loin de la limite. Il lui a fallu 17 essais pour
 dépasser 341 MHz. Une simple dichotomie irait plus vite. Il faudra donc comparer le LLM à elle
 aussi : battre le hasard ne suffit pas.

@@ -87,6 +87,16 @@ Outcome = Literal["completed", "crash", "timeout", "environment", "interrupted"]
 Verdict = Literal["failed", "infeasible", "valid"]
 
 
+class Prediction(Frozen):
+    """What an LLM entrant said before the trial, to compare with the result."""
+    cause: str = Field(min_length=1, max_length=2000)
+    change: str = Field(min_length=1, max_length=2000)
+    verdict: Literal["valid", "infeasible"]
+    setup_ws_ns: float = Field(ge=-100, le=100)
+    evidence: list[str] = Field(max_length=5)
+    evidence_found: int = Field(ge=0)  # how many of them are really in the reports it was shown
+
+
 class Record(Frozen):
     """One line of the log."""
     trial: str
@@ -103,4 +113,5 @@ class Record(Frozen):
     # Filled by an LLM entrant only.
     model: str | None = None
     prompt_version: str | None = None
-    api_cost_usd: float | None = None
+    api_cost_usd: float | None = None  # list price of the calls; a subscription is not billed for them
+    prediction: Prediction | None = None

@@ -141,7 +141,9 @@ Limits:
 - One seed only, no trial repeated.
 - Trial times are not comparable: the laptop dropped to 0.4 GHz several times (package power
   3 to 4 W, on mains, 68 C, battery not charging). Later the same day it went from 100 C to
-  0.4 GHz within a minute, then stayed there at 69 C: heat and power supply are both suspects. t0042 took 374 s of the 600 s allowed.
+  0.4 GHz within a minute, then stayed there at 69 C: ~~heat and power supply are both suspects.~~
+  Correction, 2026-12-29: heat is the suspect. The battery stops at 59 % because the conservation mode
+  of the laptop is on, so "not charging" is normal and says nothing against the charger. t0042 took 374 s of the 600 s allowed.
   Results do not depend on speed, but a trial could hit the time limit.
 
 Control: t0026 ran the new task with the clock and settings of t0021. Same DEF and netlist.
@@ -211,6 +213,32 @@ Limits:
   slower is easier. AutoTuner is normally given many more trials.
 
 Control: t0081 repeated t0063. Same DEF and netlist.
+
+## LLM entrant, fastest chip: the rules (2026-12-29, before the first trial)
+```bash
+.venv/bin/python -m agent --task gcd-speed llm --trials 20
+.venv/bin/python -m agent --task gcd-speed predictions --entrant llm-opus-5-6
+```
+- Model `claude-opus-5-6`, effort `medium` (its default), one run. It is asked through the Claude Code
+  program with a Claude subscription. `agent/claude_cli.py` refuses an answer that used an API key or
+  could be billed. `api_cost_usd` in the log is the list price of the same calls, not a bill.
+- Same task, settings, ranges, judge and budget as the others: 20 trials, all used.
+- It has no tool, no file, no memory. The question (`agent/llm_search.py`, prompt version 1) holds the
+  SDC, all its own trials, and the setup part of the timing report of its latest trial and of its
+  best valid one. It is not told that others played, nor their results.
+- Before each trial it gives a cause, the instance names that support it, its change, the verdict and
+  the setup slack it expects. These are in the log with the result.
+- An answer outside the ranges, or settings already tried, is sent back with the reason, 3 calls
+  at most for one trial, then the run stops. An accepted answer is saved, so that a restart cannot
+  ask for a second choice.
+- Chips: same score as the others. The entrant to beat is bisection, 2.427 ns.
+- Predictions, graded by `agent/predictions.py`: share of right verdicts, and size of the slack error.
+  Compared on the same trials with a one-line rule that reads no report: slack of the earlier trial
+  with the nearest clock, plus the clock difference. Doing no better than this rule means that the
+  predictions show no understanding of the chip.
+- Known limits: `gcd` is a public example of ORFS, so the model may have seen results about it. The
+  bench and the question were written with the help of the same model, which knew the results of the
+  others. One run only.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
