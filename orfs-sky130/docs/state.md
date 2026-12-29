@@ -43,12 +43,14 @@ Last update: 2026-12-29
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Claude, `main`: milestone 4, LLM entrant on `gcd-speed` (`agent/llm_search.py`). Model chosen by the
+  owner: Claude Opus 5.6, through a Claude subscription, no paid API.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
-- Milestone 4: LLM entrant on `gcd-speed`, 20 trials at most. The owner chooses the model first.
+- Milestone 4: LLM entrant on `gcd-speed`, 20 trials at most. The owner chose Claude
+  Opus 5.6 through a Claude subscription.
 - The LLM entrant will use the goal decided by the owner on 2026-12-29: the fastest valid chip.
 
 ## Test bench (2026-12-29)
