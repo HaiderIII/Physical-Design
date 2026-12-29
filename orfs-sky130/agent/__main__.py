@@ -1,6 +1,7 @@
 """Run one trial by hand, or list them.
 
 Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb-addon 0.1] [--cts-cluster-size 30]
+       .venv/bin/python -m agent random --trials 20 --seed 1
        .venv/bin/python -m agent log
 """
 import argparse
@@ -11,6 +12,7 @@ from pydantic import ValidationError
 from agent.log import LogError
 from agent.metrics import score
 from agent.models import Parameters
+from agent.random_search import search
 from agent.runner import TIMEOUT_S, Bench, Busy
 from agent.tasks import TASKS
 
@@ -32,6 +34,9 @@ def main() -> int:
         run.add_argument("--" + name.lower().replace("_", "-"), dest=name, type=kind, help=field.description.replace("%", "%%"))
     run.add_argument("--entrant", default="manual")
     run.add_argument("--timeout", type=float, default=TIMEOUT_S, help="seconds")
+    chance = commands.add_parser("random", help="random search, the first reference")
+    chance.add_argument("--trials", type=int, required=True)
+    chance.add_argument("--seed", type=int, required=True)
     commands.add_parser("log", help="list the trials, best valid one last")
     args = parser.parse_args()
     bench = Bench(TASKS[args.task])
@@ -40,8 +45,10 @@ def main() -> int:
             record = bench.run(Parameters(**{name: getattr(args, name) for name in Parameters.model_fields}), args.entrant, args.timeout)
             print(show(record))
             return 0 if record.verdict == "valid" else 1
+        if args.command == "random":
+            search(bench, args.seed, args.trials, lambda record: print(show(record), flush=True))
         records = bench.log.records()
-    except (ValidationError, Busy, LogError) as error:
+    except (ValidationError, Busy, LogError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 2
     except KeyboardInterrupt:

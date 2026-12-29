@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
 from agent.models import Metrics, Parameters, Task
+from agent.random_search import draw, search
 from agent.runner import Bench, Busy
 from agent.tasks import GCD
 
@@ -187,6 +188,26 @@ class BenchTest(unittest.TestCase):
         process.send_signal(signal.SIGINT)
         self.assertNotEqual(process.wait(30), 0)
         self.assertEqual([r.outcome for r in self.bench.log.records()], ["interrupted"])
+
+    def test_random_search_goes_on_after_a_stop(self):
+        def play(mode, count):
+            with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+                search(self.bench, 7, count, lambda record: None)
+        play("crash", 2)  # a crash uses the budget: these settings were tried
+        with self.assertRaises(RuntimeError):
+            play("not_ready", 4)  # this one does not
+        play("ok", 4)
+        play("ok", 4)  # nothing left to do
+        counted = [r.parameters for r in self.bench.log.records() if r.outcome != "environment"]
+        self.assertEqual(counted, draw(7, 4))
+        self.assertEqual(len(self.bench.log.records()), 5)
+
+    def test_random_draw_is_repeatable(self):
+        self.assertEqual(draw(1, 20)[:5], draw(1, 5))
+        self.assertNotEqual(draw(1, 5), draw(2, 5))
+        many = draw(3, 2000)
+        self.assertEqual({p.CORE_UTILIZATION for p in many}, set(range(20, 51)))
+        self.assertGreater(max(p.PLACE_DENSITY_LB_ADDON for p in many), 0.19)
 
     def test_a_folder_left_by_a_power_cut_is_kept(self):
         left = self.runs / "logs" / "sky130hd" / "gcd" / "t0001"

@@ -30,7 +30,9 @@ Last update: 2026-12-29
   It reads every variant, so the trials `t0001`... too: choose what to show before running it.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Milestone 3, random search on `gcd`: Claude, branch `main`, since 2026-12-29.
+  Fixed before the first run: 20 trials, seed 1, uniform draw inside the published ranges,
+  clock 2.5 ns, goal smallest core area among valid trials.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
