@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Run one built-in ORFS sky130hd design from RTL to GDS, then its KLayout DRC.
+#
+# Usage: scripts/run_orfs.sh <design>      e.g. scripts/run_orfs.sh gcd
+#
+# Outputs stay on the Mac, in runs/{logs,objects,reports,results}/sky130hd/<design>/base.
+# The fixed container name allows only one run at a time.
+set -euo pipefail
+
+image_tag="26Q4-847-g6db8d4d4e"
+image_digest="sha256:5bfb25c1947395a0dacfe85c369f2c044258e2238dde584c264cb591ee89c8e1"
+image="openroad/orfs@${image_digest}"
+platform="sky130hd"
+container_name="orfs_sky130"
+memory_limit="12g"
+min_free_gib=12
+
+if [ $# -ne 1 ]; then
+    echo "Usage: $0 <design>" >&2
+    exit 2
+fi
+design="$1"
+
+project_dir="$(cd "$(dirname "$0")/.." && pwd)"
+runs_dir="${project_dir}/runs"
+low_disk_flag="${runs_dir}/.low_disk"
+mkdir -p "$runs_dir"
+rm -f "$low_disk_flag"
+
+free_gib() {
+    df -g "$runs_dir" | awk 'NR == 2 { print $4 }'
+}
+
+if ! docker info > /dev/null 2>&1; then
+    echo "ERROR: Docker is not running." >&2
+    exit 1
+fi
+if [ "$(free_gib)" -lt "$min_free_gib" ]; then
+    echo "ERROR: only $(free_gib) GiB free, ${min_free_gib} GiB required." >&2
+    exit 1
+fi
+
+echo "design=${design} platform=${platform} image=${image_tag} free_gib=$(free_gib)"
+
+# Stop the run if the disk drops below the limit.
+watch_disk() {
+    while sleep 5; do
+        if [ "$(free_gib)" -lt "$min_free_gib" ]; then
+            touch "$low_disk_flag"
+            docker stop "$container_name" > /dev/null 2>&1 || true
+            return
+        fi
+    done
+}
+watch_disk &
+watcher_pid=$!
+trap 'kill "$watcher_pid" 2> /dev/null || true' EXIT
+
+# Runs inside the container. memory.peak is the cgroup high-water mark of the
+# whole container, page cache included.
+container_script='
+set -euo pipefail
+. /OpenROAD-flow-scripts/env.sh > /dev/null
+export WORK_HOME=/work
+cd "$FLOW_HOME"
+[ -f "$DESIGN_CONFIG" ] || { echo "ERROR: $DESIGN_CONFIG not found" >&2; exit 1; }
+if ! grep -qi rosetta /proc/self/maps; then
+    echo "ERROR: x86 emulation does not use Rosetta" >&2
+    exit 1
+fi
+start=$(date +%s)
+make DESIGN_CONFIG="$DESIGN_CONFIG"
+flow_end=$(date +%s)
+make DESIGN_CONFIG="$DESIGN_CONFIG" drc
+drc_end=$(date +%s)
+echo "== run summary"
+echo "flow_seconds=$((flow_end - start))"
+echo "drc_seconds=$((drc_end - flow_end))"
+echo "container_peak_bytes=$(cat /sys/fs/cgroup/memory.peak)"
+'
+
+run_log="${runs_dir}/${design}_run.log"
+status=0
+docker run --rm --name "$container_name" \
+    --platform linux/amd64 \
+    --memory "$memory_limit" --memory-swap "$memory_limit" \
+    --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp \
+    -e DESIGN_CONFIG="./designs/${platform}/${design}/config.mk" \
+    -v "${runs_dir}:/work" \
+    "$image" bash -c "$container_script" > "$run_log" 2>&1 || status=$?
+
+if [ -e "$low_disk_flag" ]; then
+    echo "ERROR: run stopped, less than ${min_free_gib} GiB free." >&2
+    exit 1
+fi
+if [ "$status" -ne 0 ]; then
+    echo "ERROR: run failed with exit code ${status}. Last lines of ${run_log}:" >&2
+    tail -30 "$run_log" >&2
+    exit "$status"
+fi
+
+sed -n '/^== run summary/,$p' "$run_log"
+echo "free_gib=$(free_gib)"
+ls -l "${runs_dir}/results/${platform}/${design}/base/6_final.gds"
