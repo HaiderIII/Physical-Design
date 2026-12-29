@@ -37,21 +37,20 @@ Last update: 2026-12-29
   chip". The public site has a page on the test bench (`/tests`).
 - Milestone 3 is reached: TPE, the default algorithm of AutoTuner (`agent/tpe_search.py`), 20
   trials. See "TPE search, fastest chip". The entrant to beat is bisection, 412 MHz.
+- Milestone 4, `gcd`: LLM entrant (`agent/llm_search.py`), 20 trials. 410 MHz: better than random
+  and TPE, not better than bisection. See "LLM entrant, fastest chip: the results".
 - `scripts/substeps.py`: the sub-steps of a run (state, time, commands, measures), finished or
   still running. The public site uses it, also live (`scripts/direct.py` in the site repo).
 - `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Claude, `main`: milestone 4, LLM entrant on `gcd-speed` (`agent/llm_search.py`). Model chosen by the
-  owner: Claude Opus 5.6, through a Claude subscription, no paid API.
+- Claude, `main`: milestone 4, `riscv32i`. Published design first, then the number of trials, then the
+  four entrants.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
-- Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
-- Milestone 4: LLM entrant on `gcd-speed`, 20 trials at most. The owner chose Claude
-  Opus 5.6 through a Claude subscription.
-- The LLM entrant will use the goal decided by the owner on 2026-12-29: the fastest valid chip.
+- Milestone 4: `riscv32i`, then `ibex`. Then the diagnosis benchmark (milestone 5).
 
 ## Test bench (2026-12-29)
 ```bash
@@ -239,6 +238,46 @@ Control: t0081 repeated t0063. Same DEF and netlist.
 - Known limits: `gcd` is a public example of ORFS, so the model may have seen results about it. The
   bench and the question were written with the help of the same model, which knew the results of the
   others. One run only.
+
+## LLM entrant, fastest chip: the results (2026-12-29, gcd-speed, 20 trials, one run)
+2 valid, 18 infeasible, all 18 because of setup timing. DRC is 0 in all 20.
+
+| Trial | Clock | Utilization | Density add-on | Cluster | Verdict | Setup slack | Predicted |
+|-------|-------|-------------|----------------|---------|---------|-------------|-----------|
+| t0082 (first) | 1.100 ns, 909 MHz | published | published | published | infeasible | -1.245 ns | -0.050 ns |
+| t0084 | 2.450 ns, 408 MHz | published | published | published | valid | +0.020 ns | -0.040 ns |
+| t0096 | 2.430 ns, 412 MHz | 40 | 0.05 | published | infeasible | -0.007 ns | -0.020 ns |
+| t0100 (best) | 2.440 ns, 410 MHz | 42 | published | published | valid | +0.022 ns | -0.015 ns |
+
+| Entrant | Best | Found at trial | Trials used |
+|---------|------|----------------|-------------|
+| Bisection | 2.427 ns, 412 MHz | 10 | 12 |
+| LLM, one run | 2.440 ns, 410 MHz | 19 | 20 |
+| Random, seed 1 | 2.452 ns, 408 MHz | 17 | 20 |
+| TPE, seed 1 | 2.498 ns, 400 MHz | 3 | 20 |
+
+Predictions, on the 19 trials where the one-line rule applies:
+
+| | Right verdict | Slack error, median | Slack error, mean |
+|---|---|---|---|
+| LLM | 17 of 19 | 18 ps | 41 ps |
+| One-line rule | 16 of 19 | 33 ps | 36 ps |
+
+What this shows, and what it does not:
+- The LLM does not beat bisection. The three best are within 25 ps, about the size of the jumps near
+  the limit (see "Bisection, fastest chip"), so their order is not a solid ranking.
+- It was at 2.45 ns after 3 trials, then gained 10 ps in 17. It asked for clocks close under its best
+  valid one, where the result depends on small changes of placement.
+- Verdicts say nothing here: it predicted "infeasible" 20 times out of 20. Always giving this answer
+  scores the same 18 of 20. Its two valid chips were not foreseen.
+- Slack: smaller median error than the rule, larger mean error. No clear winner.
+- Its causes name real instances (95 of 95 are in the reports) and agree with the reports: the 16-bit
+  subtract chain, then the output delay of 20 % of the period. Whether each cause is right was not
+  graded: this is the job of milestone 5.
+- Its first clock, 1.1 ns, is the one published by ORFS for `gcd`. Its text says so: it knew it.
+
+20 answers for 20 trials, none sent back. List price of the calls: 1.87 USD, not billed.
+Control: t0102 repeated t0100. Same DEF and netlist, byte for byte.
 
 ## riscv32i, fastest chip: the rules (2026-12-29, before the first run)
 A small RISC-V core of ORFS (`designs/sky130hd/riscv32i`), task `riscv32i-speed`. Nothing has been

@@ -73,6 +73,9 @@ qu'il faut en retenir.
 - **SDC :** le fichier des contraintes de timing, dont la période d'horloge.
 - **Variante :** un jeu de réglages d'un même design, rangé dans son propre dossier.
 - **Banc d'essai :** le programme qui lance les essais, lit les mesures et donne le verdict.
+- **LLM :** un grand modèle de langage, un programme qui lit et écrit du texte, comme Claude.
+- **Médiane / moyenne :** la valeur du milieu / la somme divisée par le nombre. Une seule très grosse
+  erreur change beaucoup la moyenne, presque pas la médiane.
 - **Verdict :** raté (pas de conclusion possible), non valide (une règle n'est pas tenue) ou
   valide.
 - **Empreinte (hash) :** un code calculé sur un fichier. Si un seul caractère change, le code
@@ -591,4 +594,26 @@ que plus lent est plus facile. TPE cherche quatre réglages et ne sait rien au d
 pas dire que TPE est moins bon que le hasard : un seul tirage a été fait pour chacun.
 **Question pour réviser :** pourquoi un AutoTuner qui fait ses 20 essais au hasard ne serait-il pas
 une référence de plus ?
+**Avec mes mots :**
+
+### 2026-12-29 - Le LLM joue sur gcd (Claude)
+**But :** savoir si un LLM trouve une puce plus rapide que la dichotomie, et s'il comprend ce qu'il
+fait.
+**Fait :** Claude Opus 5.6 passe par l'abonnement, sans clé payante. Il n'a aucun outil. Avant chaque
+essai, il lit ses propres rapports de timing, donne une cause, prédit la marge, puis choisit les
+réglages. Les règles ont été publiées avant le premier essai.
+**Résultat :** 20 essais, 2 valides, 18 trop lents, aucune erreur DRC. Le meilleur est t0100 : 2,44 ns,
+soit 410 MHz, au 19e essai. Il fait mieux que le hasard (408) et TPE (400), mais pas mieux que la
+dichotomie (412).
+**Ses prédictions :** 18 verdicts justes sur 20. Ce chiffre trompe : il a dit « trop lent » 20 fois sur
+20. Il n'a donc prévu aucune de ses deux puces valides. Pour la marge, son erreur médiane est de
+18 ps, contre 33 ps pour la règle simple. Mais son erreur moyenne est un peu plus grande : 41 ps
+contre 36 ps.
+**Leçon :** un bon pourcentage ne prouve rien tant qu'on ne l'a pas comparé à une réponse bête, comme
+« toujours trop lent ». Et près de la limite, la chance compte autant que le choix.
+**Vérifié / supposé :** t0102 refait t0100 : DEF et netlist identiques octet par octet. Les 95 noms de
+portes qu'il cite existent dans les rapports. Que ses causes soient justes n'est pas noté : ce sera
+le test de diagnostic. Son premier essai, à 1,1 ns, est l'horloge publiée par ORFS, et il l'écrit :
+il connaissait donc déjà ce circuit.
+**Question pour réviser :** pourquoi 18 verdicts justes sur 20 ne montrent-ils pas qu'il comprend ?
 **Avec mes mots :**
