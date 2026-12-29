@@ -5,6 +5,7 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
        .venv/bin/python -m agent log
        .venv/bin/python -m agent --task gcd-speed random --trials 20 --seed 1
        .venv/bin/python -m agent --task gcd-speed bisect --trials 20
+       .venv/bin/python -m agent --task gcd-speed tpe --trials 20 --seed 1
 Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
 """
 import argparse
@@ -19,6 +20,7 @@ from agent.models import SpeedParameters
 from agent.random_search import search
 from agent.runner import TIMEOUT_S, Bench, Busy
 from agent.tasks import TASKS
+from agent.tpe_search import tpe_search
 
 
 def show(record) -> str:
@@ -45,6 +47,9 @@ def main() -> int:
     chance.add_argument("--seed", type=int, required=True)
     halves = commands.add_parser("bisect", help="bisection on the clock, the second reference")
     halves.add_argument("--trials", type=int, required=True, help="at most")
+    learned = commands.add_parser("tpe", help="the search algorithm of AutoTuner, the third reference")
+    learned.add_argument("--trials", type=int, required=True)
+    learned.add_argument("--seed", type=int, required=True)
     commands.add_parser("log", help="list the trials, best valid one last")
     args = parser.parse_args()
     bench = Bench(TASKS[args.task])
@@ -57,6 +62,8 @@ def main() -> int:
             search(bench, args.seed, args.trials, lambda record: print(show(record), flush=True))
         if args.command == "bisect":
             bisect(bench, args.trials, lambda record: print(show(record), flush=True))
+        if args.command == "tpe":
+            tpe_search(bench, args.seed, args.trials, lambda record: print(show(record), flush=True))
         records = bench.log.records()
     except (ValidationError, Busy, LogError, RuntimeError) as error:
         print(error, file=sys.stderr)

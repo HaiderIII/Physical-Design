@@ -20,6 +20,7 @@ from agent.models import Metrics, Parameters, SpeedParameters, Task
 from agent.random_search import draw, search
 from agent.runner import Bench, Busy
 from agent.tasks import GCD, GCD_SPEED
+from agent.tpe_search import STARTUP, loss, next_parameters, tpe_search
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SLOW = FIXTURES / "gcd_sky130hd_clk2p5_metadata.json"  # real run, 2.5 ns clock, timing met
@@ -267,7 +268,34 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(min(r.parameters.clock_ns for r in records if r.verdict == "valid"), limit)
         self.assertEqual({tuple(r.parameters.make_args()) for r in records}, {()})  # only the clock moves
 
-    def test_bisection_needs_a_free_clock(self):
+    def test_tpe_learns_and_can_be_replayed(self):
+        bench, limit = Bench(GCD_SPEED, self.runs, self.bench.script), 2.4
+        def go(count, crash_at=None):
+            real = bench.run
+            def run(parameters, entrant):
+                (self.runs / "task_inputs.json").write_text(json.dumps(GCD_SPEED.inputs_for(parameters)))
+                mode = "crash" if len(bench.log.records()) == crash_at else "ok" if parameters.clock_ns >= limit else "late"
+                with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+                    return real(parameters, entrant)
+            with mock.patch.object(bench, "run", run):
+                tpe_search(bench, 1, count, lambda record: None)
+        go(4)
+        go(20, crash_at=6)  # goes on where it stopped, and a crash does not stop it
+        records = bench.log.records()
+        self.assertEqual(len(records), 20)
+        self.assertEqual(records[-1].parameters, next_parameters(records[:-1], 1, SpeedParameters))
+        # It uses the answers: another verdict on the first trials changes what comes after the start.
+        others = [r.model_copy(update={"verdict": "failed"}) if r.verdict == "valid" else r for r in records[:STARTUP]]
+        self.assertNotEqual(next_parameters(others, 1, SpeedParameters), records[STARTUP].parameters)
+        self.assertNotEqual(next_parameters([], 1, SpeedParameters), next_parameters([], 2, SpeedParameters))
+        valid = [loss(r) for r in records if r.verdict == "valid"]
+        self.assertLess(max(valid), min(loss(r) for r in records if r.verdict != "valid"))
+        with self.assertRaises(RuntimeError):
+            next_parameters(records[1:3], 1, SpeedParameters)  # a trial is missing
+
+    def test_clock_searches_need_a_free_clock(self):
+        with self.assertRaises(RuntimeError):
+            tpe_search(self.bench, 1, 5)
         with self.assertRaises(RuntimeError):
             bisect(self.bench, 5)
         self.assertEqual(self.bench.log.records(), [])

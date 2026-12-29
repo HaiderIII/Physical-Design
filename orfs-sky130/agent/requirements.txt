@@ -1,1 +1,5 @@
 pydantic==2.14.4
+# TPE search only, same hyperopt as AutoTuner in the pinned ORFS image.
+hyperopt==0.3.0
+numpy==2.6.0
+scipy==1.18.1

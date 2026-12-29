@@ -41,7 +41,12 @@ Last update: 2026-12-29
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Claude, AutoTuner reference on `gcd-speed`, `main`: `agent/tpe_search.py`. Rules fixed before
+  the first trial: 20 trials, seed 1, same ranges and settings as random search. It is not the
+  AutoTuner program but its default algorithm (TPE of hyperopt 0.3.0, gamma 0.25), called by the
+  bench. Two changes, decided beforehand: 5 random trials at the start instead of 20, because 20
+  would use the whole budget; and valid trials ranked by clock, others after them by lateness,
+  instead of "period minus slack".
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
