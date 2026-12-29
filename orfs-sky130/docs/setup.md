@@ -1,9 +1,9 @@
 # OpenROAD environment setup
 
-Status (2026-12-29): the project moves to an x86-64 Linux laptop. No design has
-been run on any machine yet. The Mac notes below are kept for reference.
+Status (2026-12-29): `gcd` completed from RTL to GDS on the x86-64 Linux laptop.
+The Mac notes below are kept for reference; no run ever completed there.
 
-## Linux laptop (current target)
+## Linux laptop (works, 2026-12-29)
 
 Lenovo IdeaPad, Ryzen 7 4800U (8 cores, 16 threads), 16 GB of RAM, Ubuntu 26.04,
 Docker. The ORFS image is `linux/amd64`, so it runs without emulation.
@@ -18,8 +18,29 @@ docker pull --platform linux/amd64 openroad/orfs:26Q4-847-g6db8d4d4e
 scripts/run_orfs.sh gcd
 ```
 
-The script was adapted for Linux on 2026-12-29 but has not been tested there.
-After `gcd`, run `riscv32i`.
+`scripts/run_orfs.sh gcd` completed at the first attempt, without any change to the
+script: 55 s of flow, 5 s of DRC, 478 MiB peak memory. Only `gcd` has been run.
+Results are in `docs/state.md`.
+
+| Item | Version or value |
+|------|------------------|
+| Ubuntu | 26.04.1, amd64 |
+| Docker | 29.1.3, Ubuntu package `docker.io` (not `docker-ce`) |
+| git / gh / curl | 2.53.0 / 2.46.0 / 8.18.0 |
+| Python | 3.14.4 |
+| RAM / swap | 14 GiB visible / 11 GiB |
+| ORFS image, OpenROAD, Yosys, KLayout | see the table in "Installation method" |
+
+Notes:
+- Docker was already installed, so the official Docker apt repository was not tested.
+- `docker` works without sudo because the user is in the `docker` group. That group
+  is equivalent to root access.
+- The Docker service may show as stopped: its socket starts it on first use.
+- The image has no `klayout` command. The DRC uses the KLayout Python module.
+- The script does not check the DRC result. Read
+  `runs/reports/sky130hd/<design>/base/6_drc_count.rpt`.
+- `metadata.json` is not created by the script. Use the ORFS `metadata-generate`
+  target; `metadata` also runs a rule check.
 
 ## Resuming on the Mac (paused 2026-12-24)
 
@@ -54,7 +75,7 @@ scripts/run_orfs.sh gcd
 
 `scripts/run_orfs.sh` pins the digest, caps the container at 12 GB, refuses to
 start or stops the run below 12 GiB of free disk, and allows one run at a time.
-It has not completed a run yet.
+It completed `gcd` on the Linux laptop on 2026-12-29, never on the Mac.
 
 ## Problems
 

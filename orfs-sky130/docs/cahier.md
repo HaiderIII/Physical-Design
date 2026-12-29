@@ -51,6 +51,14 @@ qu'il faut en retenir.
 - **CTS :** la construction de l'arbre d'horloge, qui amène l'horloge aux registres.
 - **Fixture :** un fichier d'exemple figé, utilisé par les tests à la place d'un run.
 - **fmax :** la fréquence maximale que le circuit tient d'après l'analyse de timing.
+- **Chemin critique :** le chemin dont le slack est le plus mauvais. C'est lui qui
+  limite la fréquence.
+- **Période minimale :** la plus courte période d'horloge que le circuit tient. C'est
+  l'inverse de fmax.
+- **Utilisation :** la part du cœur occupée par les cellules.
+- **Skew :** l'écart entre les arrivées de l'horloge à deux registres.
+- **Puissance interne / de commutation / de fuite :** dans les cellules quand elles
+  basculent / pour charger les fils et les entrées / même quand rien ne bouge.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -146,4 +154,39 @@ ce design est inconnu : l'image ne contient pas de valeurs de référence. Le LV
 pas été lancé.
 **Question pour réviser :** si le slack est déjà très négatif avant le placement,
 pourquoi un meilleur routage ne suffira-t-il pas ?
+**Avec mes mots :**
+
+### 2026-12-29 - Bilan de gcd (Claude)
+**But :** comprendre ce que chaque chiffre du premier run veut dire.
+**Fait :** mesures et commandes notées dans `state.md`, versions dans `setup.md`. Images
+de la puce regardées. La conversation avec l'IA a été perdue en route : le travail a
+repris grâce aux commits, à ce cahier et à l'historique local.
+**Lecture des chiffres :**
+- Chemin critique : du registre `b_reg[0]` au registre `a_reg[15]`. Les données
+  arrivent à 2,39 ns alors qu'il les fallait à 1,14 ns, d'où -1,24 ns de slack.
+- La période minimale est 2,34 ns, soit 426 MHz au lieu des 909 MHz demandés.
+- 61 violations de setup et un TNS de -51,4 ns : le problème touche beaucoup de
+  chemins, pas un seul.
+- Hold tenu avec +0,43 ns. Le pire chemin part de l'entrée `reset`, pas d'un registre.
+- Puissance 4,59 mW : 69 % interne, 31 % commutation, fuite négligeable.
+
+**Problème et cause :** on demande 38 % d'utilisation et on finit à 72 %. La cible de
+38 % s'applique à la surface après synthèse. Ensuite, l'outil ajoute des buffers et
+agrandit des cellules pour tenter de tenir l'horloge : 2313 µm² deviennent 4254 µm²,
+dans un cœur qui ne grandit pas.
+**Fausses pistes :**
+- ~~Le routeur a fini son premier passage avec 117 violations.~~ → **Corrigé le
+  2026-12-29 :** 122. Le log affiche 117 pendant le passage, puis un total de 122, dont 5
+  classées « Recheck ». Les passages suivants donnent 38, 30 et 0.
+- ~~La période d'horloge ne change jamais le hold.~~ → **Corrigé le 2026-12-29 :** c'est
+  vrai entre deux registres, qui sont comparés sur le même front. Mais ici, le délai
+  d'entrée vaut 20 % de la période (fichier SDC) : le hold depuis `reset` en dépend.
+
+**Leçon :** une horloge irréaliste ne coûte pas que du slack. Elle fait aussi grossir la
+surface, donc la puissance, sans atteindre la fréquence demandée.
+**Vérifié / supposé :** les chiffres viennent des rapports. La puissance est une
+estimation avec une activité par défaut. Qu'une horloge plus lente réduise la surface
+est supposé : aucun autre run n'a été fait.
+**Question pour réviser :** entre deux registres, pourquoi augmenter la période aide-t-il
+le setup, mais pas le hold ?
 **Avec mes mots :**
