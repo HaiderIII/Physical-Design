@@ -47,6 +47,10 @@ qu'il faut en retenir.
   `docker` parle au démon.
 - **Swap :** l'espace qui prend le relais quand la RAM est pleine, bien plus lent.
 - **zram :** un swap compressé, gardé dans la RAM au lieu du disque.
+- **Netlist :** la liste des cellules du circuit et de leurs connexions.
+- **CTS :** la construction de l'arbre d'horloge, qui amène l'horloge aux registres.
+- **Fixture :** un fichier d'exemple figé, utilisé par les tests à la place d'un run.
+- **fmax :** la fréquence maximale que le circuit tient d'après l'analyse de timing.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -113,4 +117,33 @@ Que la RAM suffise pour `gcd` est supposé : seuls 4,8 Gio étaient disponibles 
 les applications ouvertes, alors que le conteneur peut en prendre 12.
 **Question pour réviser :** pourquoi `docker` marche-t-il sans sudo, alors que créer un
 conteneur demande des droits root ?
+**Avec mes mots :**
+
+### 2026-12-29 - Premier run complet de gcd (Claude)
+**But :** passer du RTL au GDS, puis contrôler le résultat au lieu de croire le script.
+**Fait :**
+- Image téléchargée, digest identique à celui du script.
+- `scripts/run_orfs.sh gcd` : code 0 au premier essai, 55 s de flow et 5 s de DRC.
+- `6_final.gds` : 814 404 octets, ouvert avec KLayout, cellule `gcd` de 80 x 80 µm.
+- DRC du routeur : 0. DRC KLayout : 0.
+- `metadata.json` créé avec `make metadata-generate` et copié dans `tests/fixtures/`.
+  Aucun chemin personnel trouvé, donc rien à retirer.
+
+**Problème et cause :** le setup n'est pas tenu. Slack -1,24 ns pour une horloge de
+1,1 ns. Il vaut déjà -1,11 ns au floorplan, avant le placement : le chemin contient
+trop de logique pour cette horloge, le routage n'est pas la cause principale.
+**Fausses pistes :**
+- La commande `klayout` n'existe pas dans l'image. On pouvait craindre un DRC
+  impossible, mais ORFS utilise ici un script Python et le module KLayout.
+- ~~`metadata.json` contient tout ce qu'il faut pour le verdict.~~ → **Corrigé le
+  2026-12-29 :** il contient le DRC du routeur, pas celui de KLayout, qui se lit dans
+  `6_drc_count.rpt`.
+
+**Leçon :** code 0 veut dire que les outils ont fini, pas que le circuit est bon. Ici le
+DRC est propre et le timing ne l'est pas.
+**Vérifié / supposé :** GDS, DRC et slack sont vérifiés. Que ce slack soit normal pour
+ce design est inconnu : l'image ne contient pas de valeurs de référence. Le LVS n'a
+pas été lancé.
+**Question pour réviser :** si le slack est déjà très négatif avant le placement,
+pourquoi un meilleur routage ne suffira-t-il pas ?
 **Avec mes mots :**
