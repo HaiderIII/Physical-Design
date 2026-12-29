@@ -289,8 +289,19 @@ run yet: run time and memory are unknown.
 - First the published design, to check that the flow works and to measure its time. The number
   of trials per entrant is fixed after that, the same for all, and written here before they start.
 - The published SDC has a mistake: `lappend $non_clock_inputs $input` (one `$` too many) leaves the
-  list of inputs empty, so the inputs probably get no delay and paths from them are not checked.
-  The file is kept as published, for a fair comparison. To confirm in the reports of the first run.
+  list of inputs empty, so the inputs get no delay and paths from them are not checked.
+  The file is kept as published, for a fair comparison.
+
+Published design, t0103 (2026-12-29), 6.0 ns: infeasible. Setup slack -0.332 ns, hold +0.643 ns, 0 DRC
+in the router and in KLayout, core 139360 um2, fmax 165 MHz. 7 min, of which 3 min 16 s of routing
+and 1 min 33 s of KLayout DRC. Peak memory of the container: 1.4 GB.
+The SDC mistake is confirmed by the log of the floorplan: "There are 65 input ports missing
+set_input_delay". So a valid chip here is valid for the paths that are checked, not for the paths that
+start at the inputs (instruction and data read from memory). To say with every result.
+
+Budget, fixed before the first entrant: **12 trials each**, in this order: bisection, LLM, random
+(seed 1), TPE (seed 1, 5 random then 7 chosen). 48 trials of 7 min make one night. t0103 belongs to
+nobody, and no entrant is told about it. 12 steps of bisection bring 9 ns down to about 2 ps.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
