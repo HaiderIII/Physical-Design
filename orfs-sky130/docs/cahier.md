@@ -215,3 +215,15 @@ un autre ordinateur ou un design plus gros.
 **Question pour réviser :** pourquoi comparer deux GDS par leur empreinte est-il un
 mauvais test ?
 **Avec mes mots :**
+
+### 2026-12-29 - Se balader dans la puce (Claude)
+**But :** ouvrir la puce dans un logiciel au lieu de regarder des images fixes.
+**Fait :** script `scripts/view_gui.sh`, qui ouvre l'interface d'OpenROAD contenue dans
+l'image Docker. Rien n'est installé sur la machine, et `runs/` est en lecture seule.
+**Leçon :** un conteneur peut afficher une fenêtre si on lui donne accès au serveur
+graphique. OpenROAD montre les cellules, les fils et le timing. Un lecteur de GDS comme
+KLayout montre surtout les formes finales, jusqu'aux transistors.
+**Vérifié / supposé :** l'ouverture de `gcd final` est vérifiée, avec le timing chargé.
+Les autres étapes n'ont pas été ouvertes.
+**Question pour réviser :** pourquoi monter `runs/` en lecture seule pour regarder ?
+**Avec mes mots :**

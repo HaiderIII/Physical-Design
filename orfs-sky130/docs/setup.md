@@ -42,6 +42,16 @@ Notes:
 - `metadata.json` is not created by the script. Use the ORFS `metadata-generate`
   target; `metadata` also runs a rule check.
 
+### Looking at the chip
+
+```bash
+scripts/view_gui.sh gcd final      # or floorplan, place, cts, route
+```
+
+This opens the OpenROAD GUI from the ORFS image, with timing loaded. Nothing is
+installed on the host and `runs/` is mounted read-only. Opened on 2026-12-29 with
+`gcd final`, on the Ubuntu Wayland session (through Xwayland).
+
 ## Resuming on the Mac (paused 2026-12-24)
 
 1. Free some disk space: 40 to 50 GiB is a comfortable target (estimate).
