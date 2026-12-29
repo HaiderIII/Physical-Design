@@ -227,3 +227,16 @@ KLayout montre surtout les formes finales, jusqu'aux transistors.
 Les autres étapes n'ont pas été ouvertes.
 **Question pour réviser :** pourquoi monter `runs/` en lecture seule pour regarder ?
 **Avec mes mots :**
+
+### 2026-12-29 - KLayout pour voir les transistors (Claude)
+**But :** descendre jusqu'aux transistors, qu'OpenROAD ne dessine pas.
+**Fait :** KLayout 0.30.14 installé par Flatpak, pour l'utilisateur seulement, sans sudo.
+Le GDS de `gcd` est ouvert en lecture seule avec les couleurs sky130 de l'image.
+**Changement de règle :** ~~ne pas installer KLayout sur le système.~~ → **Corrigé le
+2026-12-29 :** le propriétaire l'a accepté, pour regarder seulement. Le flow et le DRC
+restent dans l'image Docker, pour que les résultats ne dépendent pas de la machine.
+**Leçon :** OpenROAD travaille avec une vue simplifiée des cellules (contour et broches).
+Les transistors sont ajoutés à la fin, quand le GDS des cellules est fusionné.
+**Vérifié / supposé :** KLayout tourne sans message d'erreur. L'IA n'a pas vu la fenêtre.
+**Question pour réviser :** pourquoi le routeur n'a-t-il pas besoin des transistors ?
+**Avec mes mots :**
