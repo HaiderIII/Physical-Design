@@ -4,6 +4,7 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
        .venv/bin/python -m agent random --trials 20 --seed 1
        .venv/bin/python -m agent log
        .venv/bin/python -m agent --task gcd-speed random --trials 20 --seed 1
+       .venv/bin/python -m agent --task gcd-speed bisect --trials 20
 Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
 """
 import argparse
@@ -11,6 +12,7 @@ import sys
 
 from pydantic import ValidationError
 
+from agent.bisection import bisect
 from agent.log import LogError
 from agent.metrics import score
 from agent.models import SpeedParameters
@@ -41,6 +43,8 @@ def main() -> int:
     chance = commands.add_parser("random", help="random search, the first reference")
     chance.add_argument("--trials", type=int, required=True)
     chance.add_argument("--seed", type=int, required=True)
+    halves = commands.add_parser("bisect", help="bisection on the clock, the second reference")
+    halves.add_argument("--trials", type=int, required=True, help="at most")
     commands.add_parser("log", help="list the trials, best valid one last")
     args = parser.parse_args()
     bench = Bench(TASKS[args.task])
@@ -51,6 +55,8 @@ def main() -> int:
             return 0 if record.verdict == "valid" else 1
         if args.command == "random":
             search(bench, args.seed, args.trials, lambda record: print(show(record), flush=True))
+        if args.command == "bisect":
+            bisect(bench, args.trials, lambda record: print(show(record), flush=True))
         records = bench.log.records()
     except (ValidationError, Busy, LogError, RuntimeError) as error:
         print(error, file=sys.stderr)

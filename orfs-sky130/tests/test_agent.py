@@ -13,6 +13,7 @@ from unittest import mock
 
 from pydantic import ValidationError
 
+from agent.bisection import bisect
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
 from agent.models import Metrics, Parameters, SpeedParameters, Task
@@ -243,6 +244,33 @@ class BenchTest(unittest.TestCase):
             search(self.bench, 1, 2, lambda record: None)
             search(Bench(GCD_SPEED, self.runs, self.bench.script), 1, 2, lambda record: None)
         self.assertEqual([r.parameters for r in self.bench.log.records()], draw(1, 2) + draw(1, 2, SpeedParameters))
+
+    def test_bisection_closes_in_on_the_limit(self):
+        bench, limit = Bench(GCD_SPEED, self.runs, self.bench.script), 2.4
+        def play(count, stop_at=None):
+            real = bench.run
+            def run(parameters, entrant):
+                (self.runs / "task_inputs.json").write_text(json.dumps(GCD_SPEED.inputs_for(parameters)))
+                mode = "not_ready" if len(bench.log.records()) == stop_at else "ok" if parameters.clock_ns >= limit else "late"
+                with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+                    return real(parameters, entrant)
+            with mock.patch.object(bench, "run", run):
+                bisect(bench, count, lambda record: None)
+        play(3)
+        with self.assertRaises(RuntimeError):
+            play(20, stop_at=3)  # the machine is not ready: this trial does not count
+        play(20)
+        play(20)  # nothing left to do
+        records = [r for r in bench.log.records() if r.outcome != "environment"]
+        self.assertEqual([r.parameters.clock_ns for r in records[:4]], [2.9, 1.85, 2.375, 2.637])
+        self.assertLessEqual(len(records), 13)
+        self.assertEqual(min(r.parameters.clock_ns for r in records if r.verdict == "valid"), limit)
+        self.assertEqual({tuple(r.parameters.make_args()) for r in records}, {()})  # only the clock moves
+
+    def test_bisection_needs_a_free_clock(self):
+        with self.assertRaises(RuntimeError):
+            bisect(self.bench, 5)
+        self.assertEqual(self.bench.log.records(), [])
 
     def test_a_folder_left_by_a_power_cut_is_kept(self):
         left = self.runs / "logs" / "sky130hd" / "gcd" / "t0001"

@@ -39,7 +39,10 @@ Last update: 2026-12-29
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Claude, bisection reference on `gcd-speed`, `main`. Rules fixed before the first trial:
+  at most 20 trials, clock from 0.8 to 5.0 ns (published range, nothing taken from earlier
+  trials), the three other settings left as published. A valid trial moves the slow end, any
+  other verdict the fast end. Stop at 1 ps. Goal: shortest period among valid trials.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
