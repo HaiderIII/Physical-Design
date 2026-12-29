@@ -1,0 +1,24 @@
+% Temps lus dans 6_finish.rpt des variantes base et clk2p5, en ns.
+\begin{tikzpicture}[x=4.75cm,y=1cm]
+\node[anchor=west,font=\small\bfseries] at (0,6.65) {Horloge à 1,1 ns};
+\draw[->] (0,4.1)--(3.15,4.1) node[below,font=\footnotesize]{ns};
+\foreach \x/\l in {0/0,.5/{0,5},1/1,1.5/{1,5},2/2,2.5/{2,5},3/3} \draw ($(\x,4.1)+(0,.07)$)--($(\x,4.1)+(0,-.07)$) node[below,font=\footnotesize]{\l};
+\fill[horloge!45] (0,4.45) rectangle (.29,5.05); \fill[donnee!35] (.29,4.45) rectangle (0.7,5.05); \fill[donnee!75] (0.7,4.45) rectangle (2.39,5.05);
+\node[font=\scriptsize] at (.145,4.75) {horloge}; \node[font=\scriptsize] at (0.495,4.75) {registre}; \node[font=\footnotesize,text=white] at (1.9,4.75) {portes et fils};
+\fill[horloge!18] (1.145,5.25) rectangle (1.39,5.7); \node[font=\scriptsize] at (1.2675,5.475) {setup};
+\draw[draw=horloge,line width=1.2pt] (1.39,4.1)--(1.39,5.95) node[above,text=horloge,font=\footnotesize]{top suivant : 1,39};
+\draw[dashed,line width=.9pt] (1.145,4.1)--(1.145,5.7) node[left,font=\footnotesize]{limite : 1,14};
+\draw[<->,draw=probleme,line width=1.2pt] (1.145,5.85+.0)--(2.39,5.85) node[pos=.72,above,text=probleme,font=\small\bfseries]{retard : 1,24 ns};
+\draw[draw=donnee] (2.39,4.1)--(2.39,5.95) node[right,text=donnee,font=\footnotesize,align=left]{arrivée :\\2,39};
+\node[anchor=west,font=\small\bfseries] at (0,2.55) {Horloge à 2,5 ns};
+\draw[->] (0,0)--(3.15,0) node[below,font=\footnotesize]{ns};
+\foreach \x/\l in {0/0,.5/{0,5},1/1,1.5/{1,5},2/2,2.5/{2,5},3/3} \draw ($(\x,0)+(0,.07)$)--($(\x,0)+(0,-.07)$) node[below,font=\footnotesize]{\l};
+\fill[horloge!45] (0,0.35) rectangle (.29,0.95); \fill[donnee!35] (.29,0.35) rectangle (0.71,0.95); \fill[donnee!75] (0.71,0.35) rectangle (2.48,0.95);
+\node[font=\scriptsize] at (.145,0.65) {horloge}; \node[font=\scriptsize] at (0.5,0.65) {registre}; \node[font=\footnotesize,text=white] at (1.595,0.65) {portes et fils};
+\fill[horloge!18] (2.51,1.15) rectangle (2.79,1.6); \node[font=\scriptsize] at (2.65,1.375) {setup};
+\draw[draw=horloge,line width=1.2pt] (2.79,0)--(2.79,1.85) node[above,text=horloge,font=\footnotesize]{top suivant : 2,79};
+\draw[dashed,line width=.9pt] (2.51,0)--(2.51,1.6) node[left,font=\footnotesize]{limite : 2,51};
+\node[anchor=east,text=bon,font=\small\bfseries] at (1.95,1.95) {marge : 0,03 ns};
+\draw[->,draw=bon,line width=1pt] (1.95,1.95)--(2.485,1.75);
+\node[text=donnee,font=\footnotesize,anchor=east] at (2.45,1.2) {arrivée : 2,48};
+\end{tikzpicture}

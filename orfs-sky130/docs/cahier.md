@@ -286,3 +286,15 @@ période n'intervient pas entre deux registres ? Indice : regarder d'où part le
 sert à fabriquer.
 **Question pour réviser :** que manque-t-il dans un LEF pour fabriquer une puce ?
 **Avec mes mots :**
+
+### 2026-12-29 - Le cahier en PDF illustré (Claude)
+**But :** avoir une version à lire et à imprimer, avec des schémas et des images.
+**Fait :** `docs/cahier-pdf/cahier.pdf`, 20 pages, écrit en LaTeX. Les schémas de timing
+utilisent les temps des rapports, et l'inverseur les vraies coordonnées du PDK.
+**Problème et cause :** LuaLaTeX ne trouvait pas ses polices, car le paquet
+`texlive-luatex` n'est pas installé. pdfLaTeX suffit, donc rien n'a été ajouté.
+**Leçon :** ce fichier reste la référence. Le PDF est une photo à une date donnée : il
+faut le refaire quand le cahier change.
+**Question pour réviser :** pourquoi garder une seule référence quand un texte existe en
+deux versions ?
+**Avec mes mots :**

@@ -12,13 +12,14 @@ Last update: 2026-12-29
   0 router DRC, 0 KLayout DRC, setup timing violated). Measurements below.
 - Track A, step 2: second `gcd` run, same settings, same result. See "Repeatability".
 - `gcd` with a 2.5 ns clock closes timing, variant `clk2p5`. See "Clock comparison".
+- Illustrated PDF of the notebook: `docs/cahier-pdf/cahier.pdf`, state of 2026-12-29.
+  `docs/cahier.md` stays the reference. Rebuild with `latexmk -pdf cahier.tex` there.
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Claude Opus 5.6: illustrated PDF version of the notebook, in `docs/cahier-pdf/`
-  (`main`). Tracks A and B are free.
+- Nothing. Tracks A and B are both free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.

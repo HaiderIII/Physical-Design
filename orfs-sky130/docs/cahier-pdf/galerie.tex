@@ -1,0 +1,21 @@
+\subsection{Galerie : la même puce sous d'autres angles}
+\newcommand{\vue}[3]{\begin{minipage}[t]{.48\linewidth}\includegraphics[width=\linewidth]{img/#1}\par\vspace{1.5mm}{\small\textbf{#2} #3\par}\end{minipage}}
+\vue{placement.png}{Le placement.}{Chaque rectangle est une porte, posée sur une rangée. Les vides seront remplis ensuite.}\hfill
+\vue{horloge.png}{L'horloge.}{Elle entre en haut à gauche, passe par les buffers (contours jaunes), puis atteint les 35 registres.}
+
+\vspace{5mm}
+\vue{arbre-horloge.png}{L'arbre d'horloge.}{Un buffer de tête, quatre branches, puis les registres en rouge. Ils reçoivent tous le top vers 0,29 ns.}\hfill
+\vue{congestion.png}{La place prise par les fils.}{Plus c'est rouge, plus les pistes sont occupées. C'est là que le routeur a le moins de liberté.}
+\newpage
+\vue{tension.png}{La masse.}{Le courant fait un peu monter sa tension. Le pire point, en rouge foncé, est à 0,6 mV, très peu face à 1,8 V.}\hfill
+\vue{transistors.png}{Les transistors.}{Un carré de 6 µm, dans KLayout. Chaque bande rouge sur du vert est une grille, comme sur le schéma de l'inverseur.}
+
+\vspace{5mm}
+\vue{transistors-fils.png}{Avec les fils.}{Le même carré. En bleu met1, en magenta met2. Les carrés violets sont les vias.}\hfill
+\raisebox{52mm}{\begin{minipage}[t]{.48\linewidth}\small
+\textbf{Pour les revoir en vrai}\par\vspace{1mm}
+Les images du placement, de l'horloge, des fils et de la masse viennent d'OpenROAD, qui les crée à chaque run dans \cmd{runs/reports/}.\par
+Les vues des transistors viennent de KLayout, qui lit le GDS.\par
+Toutes montrent le run à 1,1 ns.
+\end{minipage}}
+\newpage
