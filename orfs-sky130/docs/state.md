@@ -11,13 +11,13 @@ Last update: 2026-12-29
 - Track A, step 1: `scripts/run_orfs.sh gcd` completed on the IdeaPad (exit code 0,
   0 router DRC, 0 KLayout DRC, setup timing violated). Measurements below.
 - Track A, step 2: second `gcd` run, same settings, same result. See "Repeatability".
+- `gcd` with a 2.5 ns clock closes timing, variant `clk2p5`. See "Clock comparison".
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Claude Opus 5.6, track A on the IdeaPad: `gcd` with a 2.5 ns clock, and viewer
-  options `--gates` and `--web` (`main`). Track B is free.
+- Nothing. Tracks A and B are both free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
@@ -29,12 +29,36 @@ See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 has -1.24 ns at its default 1.1 ns clock, so it would be rejected. Either choose a
 slower clock for the baseline, or change the rule. Nothing was changed.
 
+A 2.5 ns clock gives a run that passes this rule (0 DRC, setup +0.034 ns, hold
++0.560 ns). The owner still has to decide whether it becomes the reference.
+
+## Clock comparison (2026-12-29, gcd, one run each)
+`scripts/run_orfs.sh gcd 2.5` copies the published SDC and changes only the clock
+period. Input and output delays are 20 % of the period, so they change with it.
+
+| Metric | 1.1 ns (`base`) | 2.5 ns (`clk2p5`) |
+|--------|-----------------|-------------------|
+| Setup slack / TNS | -1.245 / -51.44 ns | +0.034 / 0 ns |
+| Setup violations | 61 | 0 |
+| Hold slack | +0.431 ns | +0.560 ns |
+| fmax | 426 MHz | 405 MHz |
+| Cell area after synthesis | 2313 um2 | 2313 um2 |
+| Final cell area, without fill | 4254 um2 | 3597 um2 |
+| Utilization (same core) | 72.3 % | 61.1 % |
+| Timing repair buffers | 164 (1149 um2) | 104 (639 um2) |
+| Total power | 4.59 mW | 1.82 mW |
+| Router DRC / KLayout DRC | 0 / 0 | 0 / 0 |
+| Flow time | 55 s | 51 s |
+
+Core area is 5886 um2 in both: it is set by `CORE_UTILIZATION`, not by the clock.
+
 ## Repeatability (2026-12-29, 2 runs of gcd, same laptop and image)
 - Identical bytes: netlists, SDC, DEF and every ODB, from synthesis to finish.
 - GDS: same geometry (KLayout `LayoutDiff`). Only the date records differ.
 - SPEF: only the date line differs. JSON metrics: only `*__runtime` keys differ.
 - DRC: 0 in both. Time: 55 s then 58 s of flow, 5 s then 6 s of DRC.
 - Do not compare GDS or SPEF files by hash: the dates change it. Hash the DEF.
+- Third `base` run after the clock option was added to the script: same DEF.
 - Not tested: another machine, another thread count, a larger design.
 
 A rerun in the same folder does nothing, because `make` finds everything up to date.

@@ -62,6 +62,10 @@ qu'il faut en retenir.
 - **Déterministe :** qui donne toujours le même résultat avec les mêmes entrées.
 - **DEF / SPEF :** le placement et le routage en texte / les résistances et capacités
   des fils.
+- **LEF / vue abstraite :** la version simplifiée d'une cellule : contour, broches et
+  zones interdites au routage. Pas de transistors.
+- **SDC :** le fichier des contraintes de timing, dont la période d'horloge.
+- **Variante :** un jeu de réglages d'un même design, rangé dans son propre dossier.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -239,4 +243,46 @@ restent dans l'image Docker, pour que les résultats ne dépendent pas de la mac
 Les transistors sont ajoutés à la fin, quand le GDS des cellules est fusionné.
 **Vérifié / supposé :** KLayout tourne sans message d'erreur. L'IA n'a pas vu la fenêtre.
 **Question pour réviser :** pourquoi le routeur n'a-t-il pas besoin des transistors ?
+**Avec mes mots :**
+
+### 2026-12-29 - gcd avec une horloge réaliste (Claude)
+**But :** vérifier qu'une horloge plus lente corrige le setup et réduit la surface.
+**Fait :**
+- `run_orfs.sh` accepte une période : `scripts/run_orfs.sh gcd 2.5`. Il copie le SDC et
+  ne change que cette ligne. Le résultat va dans la variante `clk2p5`.
+- Setup : de -1,24 à +0,03 ns, plus aucune violation. DRC toujours à 0.
+- Surface des cellules : de 4254 à 3597 µm², soit -15 %. La synthèse donne la même
+  surface dans les deux cas, donc tout l'écart vient des étapes suivantes.
+- Puissance : de 4,59 à 1,82 mW. L'horloge 2,3 fois plus lente explique presque tout,
+  le reste vient des cellules en moins.
+
+**Correction :**
+- ~~Qu'une horloge plus lente réduise la surface est supposé.~~ → **Corrigé le
+  2026-12-29 :** c'est vérifié pour `gcd`, entre 1,1 et 2,5 ns.
+
+**Fausse piste :**
+- ~~Une horloge plus lente donne un circuit capable d'aller aussi vite.~~ → **Corrigé le
+  2026-12-29 :** la fréquence maximale baisse, de 426 à 405 MHz. L'outil arrête ses
+  efforts dès que la contrainte est tenue.
+
+**Leçon :** la contrainte guide l'outil. Trop dure, il gaspille de la surface et de la
+puissance sans réussir. Raisonnable, il s'arrête quand c'est bon.
+**Vérifié / supposé :** un seul run à 2,5 ns. La marge de 0,03 ns est très faible : un
+autre réglage pourrait la rendre négative.
+**Question pour réviser :** pourquoi le hold passe-t-il de +0,43 à +0,56 ns alors que la
+période n'intervient pas entre deux registres ? Indice : regarder d'où part le chemin.
+**Avec mes mots :**
+
+### 2026-12-29 - La vue « portes » et la vue web (Claude)
+**But :** retrouver une vue de backend classique : cellules, broches et fils.
+**Fait :** options `--gates` et `--web` dans `view_gui.sh`, essayées toutes les deux.
+**Fausses pistes :**
+- ~~Ctrl+C suffit pour arrêter la vue web.~~ → **Corrigé le 2026-12-29 :** OpenROAD
+  l'ignorait et le conteneur continuait en silence. Le script l'arrête lui-même.
+- Un premier test cherchait les mots « Viewer url », que le script affichait déjà : il
+  n'attendait donc pas le serveur. Un test peut être faux, comme le code.
+
+**Leçon :** la même puce a deux descriptions. Le LEF suffit pour placer et router, le GDS
+sert à fabriquer.
+**Question pour réviser :** que manque-t-il dans un LEF pour fabriquer une puce ?
 **Avec mes mots :**

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Run one built-in ORFS sky130hd design from RTL to GDS, then its KLayout DRC.
 #
-# Usage: scripts/run_orfs.sh <design>      e.g. scripts/run_orfs.sh gcd
+# Usage: scripts/run_orfs.sh <design> [clock_period_ns]
+#        scripts/run_orfs.sh gcd         design as published, variant "base"
+#        scripts/run_orfs.sh gcd 2.5     same with a 2.5 ns clock, variant "clk2p5"
 #
-# Works on x86-64 Linux (native) and Apple Silicon (Rosetta). Outputs stay in runs/{logs,objects,reports,results}/sky130hd/<design>/base.
+# Works on x86-64 Linux (native) and Apple Silicon (Rosetta). Outputs stay in runs/{logs,objects,reports,results}/sky130hd/<design>/<variant>.
 # The fixed container name allows only one run at a time.
 set -euo pipefail
 
@@ -15,11 +17,20 @@ container_name="orfs_sky130"
 memory_limit="12g"
 min_free_gib=12
 
-if [ $# -ne 1 ]; then
-    echo "Usage: $0 <design>" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+    echo "Usage: $0 <design> [clock_period_ns]" >&2
     exit 2
 fi
 design="$1"
+clock_period="${2:-}"
+variant="base"
+if [ -n "$clock_period" ]; then
+    if ! [[ "$clock_period" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+        echo "ERROR: clock period must be a number in ns, got '${clock_period}'." >&2
+        exit 2
+    fi
+    variant="clk${clock_period/./p}"
+fi
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 runs_dir="${project_dir}/runs"
@@ -40,7 +51,7 @@ if [ "$(free_gib)" -lt "$min_free_gib" ]; then
     exit 1
 fi
 
-echo "design=${design} platform=${platform} image=${image_tag} free_gib=$(free_gib)"
+echo "design=${design} variant=${variant} platform=${platform} image=${image_tag} free_gib=$(free_gib)"
 
 # Stop the run if the disk drops below the limit.
 watch_disk() {
@@ -68,10 +79,25 @@ if [ "$HOST_ARCH" = arm64 ] && ! grep -qi rosetta /proc/self/maps; then
     echo "ERROR: x86 emulation does not use Rosetta" >&2
     exit 1
 fi
+make_args=(DESIGN_CONFIG="$DESIGN_CONFIG" FLOW_VARIANT="$FLOW_VARIANT")
+if [ -n "$CLOCK_PERIOD" ]; then
+    # Copy of the published SDC in which only the clock period changes.
+    sdc_in="$(dirname "$DESIGN_CONFIG")/constraint.sdc"
+    sdc_out="/work/sdc/${DESIGN}_${FLOW_VARIANT}.sdc"
+    if [ "$(grep -cE "^set clk_period [0-9.]+$" "$sdc_in")" -ne 1 ]; then
+        echo "ERROR: no single \"set clk_period\" line in $sdc_in" >&2
+        exit 1
+    fi
+    mkdir -p /work/sdc
+    sed -E "s/^set clk_period [0-9.]+$/set clk_period ${CLOCK_PERIOD}/" "$sdc_in" > "$sdc_out"
+    echo "== SDC change"
+    diff "$sdc_in" "$sdc_out" || true
+    make_args+=(SDC_FILE="$sdc_out")
+fi
 start=$(date +%s)
-make DESIGN_CONFIG="$DESIGN_CONFIG"
+make "${make_args[@]}"
 flow_end=$(date +%s)
-make DESIGN_CONFIG="$DESIGN_CONFIG" drc
+make "${make_args[@]}" drc
 drc_end=$(date +%s)
 echo "== run summary"
 echo "flow_seconds=$((flow_end - start))"
@@ -80,6 +106,7 @@ echo "container_peak_bytes=$(cat /sys/fs/cgroup/memory.peak)"
 '
 
 run_log="${runs_dir}/${design}_run.log"
+[ "$variant" = base ] || run_log="${runs_dir}/${design}_${variant}_run.log"
 status=0
 docker run --rm --name "$container_name" \
     --platform linux/amd64 \
@@ -87,6 +114,7 @@ docker run --rm --name "$container_name" \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     -e HOST_ARCH="$(uname -m)" \
+    -e DESIGN="$design" -e FLOW_VARIANT="$variant" -e CLOCK_PERIOD="$clock_period" \
     -e DESIGN_CONFIG="./designs/${platform}/${design}/config.mk" \
     -v "${runs_dir}:/work" \
     "$image" bash -c "$container_script" > "$run_log" 2>&1 || status=$?
@@ -103,4 +131,4 @@ fi
 
 sed -n '/^== run summary/,$p' "$run_log"
 echo "free_gib=$(free_gib)"
-ls -l "${runs_dir}/results/${platform}/${design}/base/6_final.gds"
+ls -l "${runs_dir}/results/${platform}/${design}/${variant}/6_final.gds"

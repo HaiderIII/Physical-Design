@@ -45,8 +45,14 @@ Notes:
 ### Looking at the chip
 
 ```bash
-scripts/view_gui.sh gcd final      # or floorplan, place, cts, route
+scripts/view_gui.sh gcd final               # or floorplan, place, cts, route
+scripts/view_gui.sh --gates gcd             # cells, pins and names only
+scripts/view_gui.sh --web gcd               # viewer in the browser
+scripts/view_gui.sh --gates gcd final clk2p5   # another variant
 ```
+
+`--web` prints an address with an access token. Do not share it: the viewer gives
+access to a Tcl shell. The server only listens on this machine. Ctrl+C stops it.
 
 This opens the OpenROAD GUI from the ORFS image, with timing loaded. Nothing is
 installed on the host and `runs/` is mounted read-only. Opened on 2026-12-29 with
