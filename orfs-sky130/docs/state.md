@@ -15,7 +15,8 @@ Last update: 2026-12-29
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Nothing. Tracks A and B are both free.
+- Claude Opus 5.6, track A step 2 on the IdeaPad: repeat `gcd` and compare
+  (`main`). Track B is free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
