@@ -59,6 +59,9 @@ qu'il faut en retenir.
 - **Skew :** l'écart entre les arrivées de l'horloge à deux registres.
 - **Puissance interne / de commutation / de fuite :** dans les cellules quand elles
   basculent / pour charger les fils et les entrées / même quand rien ne bouge.
+- **Déterministe :** qui donne toujours le même résultat avec les mêmes entrées.
+- **DEF / SPEF :** le placement et le routage en texte / les résistances et capacités
+  des fils.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -189,4 +192,26 @@ estimation avec une activité par défaut. Qu'une horloge plus lente réduise la
 est supposé : aucun autre run n'a été fait.
 **Question pour réviser :** entre deux registres, pourquoi augmenter la période aide-t-il
 le setup, mais pas le hold ?
+**Avec mes mots :**
+
+### 2026-12-29 - Deuxième run identique et images de la puce (Claude)
+**But :** savoir si le flow donne deux fois la même puce avec les mêmes réglages.
+**Fait :**
+- `gcd` relancé dans `runs/repeat2`, sans toucher au premier résultat. Code 0, DRC 0.
+- Netlist, placement et routage identiques à l'octet près. Mêmes slack et surface.
+- Images PNG tirées du GDS avec le module Python de KLayout, dans `runs/images/`.
+
+**Problème et cause :** les fichiers GDS et SPEF sont pourtant différents. Ils
+contiennent la date de création. La géométrie, elle, est la même.
+**Fausse piste :**
+- ~~Il suffit de relancer le script pour refaire le run.~~ → **Corrigé le 2026-12-29 :**
+  dans le même dossier, `make` verrait que tout est à jour et ne referait rien. Il faut
+  un dossier neuf.
+
+**Leçon :** si un essai donne un autre slack, on peut l'attribuer au réglage changé et
+non au hasard. Et deux fichiers différents ne veulent pas dire deux puces différentes.
+**Vérifié / supposé :** vérifié pour deux runs de `gcd`, sur cette machine. Supposé pour
+un autre ordinateur ou un design plus gros.
+**Question pour réviser :** pourquoi comparer deux GDS par leur empreinte est-il un
+mauvais test ?
 **Avec mes mots :**
