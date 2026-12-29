@@ -1,9 +1,27 @@
 # OpenROAD environment setup
 
-Status: paused on 2026-12-24, mainly for lack of disk space (25 GiB free). The
-image was pulled and checked, but no design has been run.
+Status (2026-12-29): the project moves to an x86-64 Linux laptop. No design has
+been run on any machine yet. The Mac notes below are kept for reference.
 
-## Resuming
+## Linux laptop (current target)
+
+Lenovo IdeaPad, Ryzen 7 4800U (8 cores, 16 threads), 16 GB of RAM, Ubuntu 26.04,
+Docker. The ORFS image is `linux/amd64`, so it runs without emulation.
+
+```bash
+git clone https://github.com/HaiderIII/Physical-Design.git
+cd Physical-Design/orfs-sky130
+docker info                # must work without sudo
+df -h .                    # 40 GiB free is comfortable, the script stops below 12
+free -h                    # the container may use up to 12 GB
+docker pull --platform linux/amd64 openroad/orfs:26Q4-847-g6db8d4d4e
+scripts/run_orfs.sh gcd
+```
+
+The script was adapted for Linux on 2026-12-29 but has not been tested there.
+After `gcd`, run `riscv32i`.
+
+## Resuming on the Mac (paused 2026-12-24)
 
 1. Free some disk space: 40 to 50 GiB is a comfortable target (estimate).
 2. Log in to the Mac and save open work, then start Docker Desktop. See the

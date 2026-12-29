@@ -3,7 +3,7 @@
 #
 # Usage: scripts/run_orfs.sh <design>      e.g. scripts/run_orfs.sh gcd
 #
-# Outputs stay on the Mac, in runs/{logs,objects,reports,results}/sky130hd/<design>/base.
+# Works on x86-64 Linux (native) and Apple Silicon (Rosetta). Outputs stay in runs/{logs,objects,reports,results}/sky130hd/<design>/base.
 # The fixed container name allows only one run at a time.
 set -euo pipefail
 
@@ -28,7 +28,7 @@ mkdir -p "$runs_dir"
 rm -f "$low_disk_flag"
 
 free_gib() {
-    df -g "$runs_dir" | awk 'NR == 2 { print $4 }'
+    df -Pk "$runs_dir" | awk 'NR == 2 { print int($4 / 1048576) }'
 }
 
 if ! docker info > /dev/null 2>&1; then
@@ -64,7 +64,7 @@ set -euo pipefail
 export WORK_HOME=/work
 cd "$FLOW_HOME"
 [ -f "$DESIGN_CONFIG" ] || { echo "ERROR: $DESIGN_CONFIG not found" >&2; exit 1; }
-if ! grep -qi rosetta /proc/self/maps; then
+if [ "$HOST_ARCH" = arm64 ] && ! grep -qi rosetta /proc/self/maps; then
     echo "ERROR: x86 emulation does not use Rosetta" >&2
     exit 1
 fi
@@ -86,6 +86,7 @@ docker run --rm --name "$container_name" \
     --memory "$memory_limit" --memory-swap "$memory_limit" \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
+    -e HOST_ARCH="$(uname -m)" \
     -e DESIGN_CONFIG="./designs/${platform}/${design}/config.mk" \
     -v "${runs_dir}:/work" \
     "$image" bash -c "$container_script" > "$run_log" 2>&1 || status=$?
