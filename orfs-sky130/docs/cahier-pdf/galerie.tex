@@ -1,5 +1,5 @@
 \subsection{Galerie : la même puce sous d'autres angles}
-\newcommand{\vue}[3]{\begin{minipage}[t]{.48\linewidth}\includegraphics[width=\linewidth]{img/#1}\par\vspace{1.5mm}{\small\textbf{#2} #3\par}\end{minipage}}
+\newcommand{\vue}[3]{\begin{minipage}[t]{.48\linewidth}\raggedright\includegraphics[width=\linewidth]{img/#1}\par\vspace{1.5mm}{\small\textbf{#2} #3\par}\end{minipage}}
 \vue{placement.png}{Le placement.}{Chaque rectangle est une porte, posée sur une rangée. Les vides seront remplis ensuite.}\hfill
 \vue{horloge.png}{L'horloge.}{Elle entre en haut à gauche, passe par les buffers (contours jaunes), puis atteint les 35 registres.}
 
@@ -12,7 +12,7 @@
 
 \vspace{5mm}
 \vue{transistors-fils.png}{Avec les fils.}{Le même carré. En bleu met1, en magenta met2. Les carrés violets sont les vias.}\hfill
-\raisebox{52mm}{\begin{minipage}[t]{.48\linewidth}\small
+\raisebox{52mm}{\begin{minipage}[t]{.48\linewidth}\small\raggedright
 \textbf{Pour les revoir en vrai}\par\vspace{1mm}
 Les images du placement, de l'horloge, des fils et de la masse viennent d'OpenROAD, qui les crée à chaque run dans \cmd{runs/reports/}.\par
 Les vues des transistors viennent de KLayout, qui lit le GDS.\par

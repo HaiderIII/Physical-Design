@@ -317,3 +317,20 @@ quelque chose casse.
 **Question pour réviser :** pourquoi la présence d'un fichier ne suffit-elle pas à prouver
 qu'une étape du run actuel est finie ?
 **Avec mes mots :**
+
+### 2026-12-29 - Le PDF change de style (Claude)
+**But :** donner au PDF le style graphique des CFF, sans décoration inutile.
+**Fait :** couleurs de base prises sur le site public des CFF : rouge, noir, gris, blanc, et
+un bleu pour les données. Police TeX Gyre Heros, un clone libre d'Helvetica. Les étapes du
+flow sont dessinées comme une ligne avec ses arrêts et la durée de chacun.
+**Limite :** la police et le logo des CFF sont protégés, donc ils ne sont pas utilisés. Ce
+cahier est personnel et n'a aucun lien avec les CFF.
+**Correction :**
+- ~~Rouge pour les titres, vert pour ce qui est bon.~~ → **Corrigé le 2026-12-29 :** le rouge
+  servait à la fois de décoration et d'alerte. Hors couverture, il signale un problème. Une
+  exception : la grille des transistors, rouge par convention dans les outils de layout.
+
+**Leçon :** une couleur n'informe que si elle est rare et garde toujours le même sens.
+**Question pour réviser :** sur la figure des étapes, laquelle faudrait-il accélérer en
+premier pour raccourcir le flow, et pourquoi ?
+**Avec mes mots :**

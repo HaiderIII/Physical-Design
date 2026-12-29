@@ -5,14 +5,18 @@
 
 % ------------------------------------------------------------------ couverture
 \thispagestyle{empty}
-{\color{gris}Cahier de notes illustré, projet orfs-sky130}\par\vspace{10mm}
-{\fontsize{34}{38}\selectfont\bfseries Du Verilog\\à la puce\par}\vspace{6mm}
-{\large Comment un petit circuit, \cmd{gcd}, est devenu un dessin prêt à fabriquer, ce que disent ses chiffres, et les erreurs faites en route.\par}
-\vspace{9mm}
-\includegraphics[width=\linewidth]{img/portes.png}\par\vspace{2mm}
-{\small\color{gris}Un morceau de la puce \cmd{gcd}, 24 × 16 µm. En bleu, les broches des portes. En rouge et en vert, les fils qui les relient.}
+\begin{tikzpicture}[remember picture,overlay]
+\fill[probleme] (current page.north west) rectangle ([yshift=-108mm]current page.north east);
+\node[anchor=south west,inner sep=0,align=left,text=white,font=\fontsize{46}{52}\selectfont\bfseries]
+  at ([xshift=24mm,yshift=-94mm]current page.north west) {Du Verilog\\à la puce};
+\end{tikzpicture}
+\par\vspace*{88mm}
+{\Large Comment un petit circuit, \cmd{gcd}, est devenu un dessin prêt à fabriquer, ce que disent ses chiffres, et les erreurs faites en route.\par}
+\vspace{8mm}
+\includegraphics[width=\linewidth,trim=0 30 0 90,clip]{img/portes.png}\par\vspace{2mm}
+{\small\color{gris}Un morceau de la puce \cmd{gcd}. En bleu, les broches des portes. En rouge et en vert, les fils qui les relient.}
 \vfill
-{\small 29 décembre 2026. Ce PDF met en forme \cmd{docs/cahier.md}, qui reste la référence : c'est là que les notes s'ajoutent.}
+{\small Cahier du projet orfs-sky130, 29 décembre 2026. Les nouvelles notes s'ajoutent dans \cmd{docs/cahier.md}.}
 \newpage
 
 % ------------------------------------------------------------------ essentiel
@@ -55,17 +59,17 @@ Rien du flow n'est installé sur l'ordinateur. Tous les outils sont dans une \te
 
 \begin{figure}[H]
 \begin{tikzpicture}
-\draw[draw=trait,fill=clair,rounded corners=2pt] (0,0) rectangle (16,6.5);
+\draw[draw=trait,fill=clair] (0,0) rectangle (16,6.5);
 \node[anchor=north west,font=\small\bfseries] at (.2,6.35) {Ordinateur portable (Ubuntu)};
 \node[bloc] (cmd) at (2.3,4.3) {commande\\\cmd{docker}\\[1mm]{\footnotesize\color{gris}lancée sans sudo}};
 \node[bloc] (dem) at (7,4.3) {démon Docker\\\cmd{dockerd}\\[1mm]{\footnotesize\color{probleme}tourne en root}};
 \draw[->] (cmd)--node[above,font=\footnotesize]{demande}node[below,font=\footnotesize,text=gris]{socket}(dem);
-\draw[draw=donnee,fill=white,rounded corners=2pt] (10.1,2.2) rectangle (15.7,5.6);
-\node[anchor=north west,font=\small\bfseries,text=donnee] at (10.2,5.5) {Conteneur};
+\draw[draw=encre,fill=white] (10.1,2.2) rectangle (15.7,5.6);
+\node[anchor=north west,font=\small\bfseries] at (10.2,5.5) {Conteneur};
 \node[align=left,anchor=north west] at (10.2,4.95) {Yosys : synthèse\\OpenROAD : placement, routage\\KLayout : GDS et DRC\\PDK sky130 : la technologie};
 \draw[->] (dem)--node[above,font=\footnotesize]{crée}(10.1,4.3);
 \node[bloc,minimum width=5.6cm] (runs) at (12.9,.9) {dossier \cmd{runs/} : résultats};
-\draw[<->,draw=donnee] (12.9,2.2)--node[right,font=\footnotesize]{partagé}(runs);
+\draw[<->] (12.9,2.2)--node[right,font=\footnotesize]{partagé}(runs);
 \node[note,anchor=west,text width=8.6cm] at (.3,1.1) {Le conteneur est jeté après chaque run.\\Il ne voit que \cmd{runs/}, pas le reste du disque.};
 \end{tikzpicture}
 \caption{La commande \cmd{docker} ne fait que demander. C'est le démon, lancé en root, qui crée le conteneur.}
@@ -97,26 +101,24 @@ On l'a vu en vrai : \cmd{hello-world:latest} a changé d'image pendant l'install
 ORFS enchaîne les outils. Chaque étape lit le fichier de la précédente et écrit le sien, avec un numéro au début du nom. C'est utile en cas de problème : le numéro dit où regarder.
 
 \begin{figure}[H]
-\begin{tikzpicture}[et/.style={bloc,minimum width=34mm,minimum height=11mm,font=\small\bfseries},
-  ex/.style={anchor=west,text width=72mm,align=left,font=\small},fi/.style={anchor=west,font=\footnotesize\ttfamily,text=gris}]
-\node[font=\small\bfseries,anchor=west] at (2.3,1.15) {Ce qui se passe};
-\node[font=\small\bfseries,anchor=west] at (10.8,1.15) {Fichier principal};
-\foreach \i/\n/\e/\f in {
-0/Verilog/{Le circuit écrit comme un programme : « si a est plus grand que b, soustraire ».}/gcd.v,
-1/1. Synthèse/{Le code devient une liste de portes sky130 et de leurs connexions : la netlist.}/1\_synth.odb,
-2/2. Floorplan/{On fixe la taille, les rangées et la grille d'alimentation.}/2\_floorplan.odb,
-3/3. Placement/{Chaque porte trouve sa place sur une rangée.}/3\_place.odb,
-4/4. Horloge (CTS)/{Un arbre de buffers amène l'horloge à tous les registres.}/4\_cts.odb,
-5/5. Routage/{Les vrais fils et vias relient les portes. C'est l'étape la plus longue.}/5\_route.odb,
-6/6. Finition/{Remplissage des vides, mesure des fils, puis dessin complet.}/6\_final.gds}
-{ \node[et] (e\i) at (0,-1.62*\i) {\n}; \node[ex] at (2.3,-1.62*\i) {\e}; \node[fi] at (10.8,-1.62*\i) {\f}; }
-\foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,5} \draw[->] (e\i)--(e\j);
-\node[et,draw=bon] (v) at (0,-1.62*7) {Contrôles};
-\node[ex] at (2.3,-1.62*7) {Règles de dessin (DRC) et temps : c'est ici qu'on décide si la puce est bonne.};
-\node[fi] at (10.8,-1.62*7) {6\_drc\_count.rpt};
-\draw[->,draw=bon] (e6)--(v);
+\begin{tikzpicture}[y=1.42cm,et/.style={anchor=west,font=\bfseries},du/.style={anchor=east,font=\small},
+  ex/.style={anchor=west,text width=70mm,align=left,font=\small},fi/.style={anchor=west,font=\footnotesize\ttfamily,text=gris},
+  arret/.style={circle,draw=encre,fill=white,line width=1.6pt,inner sep=0,minimum size=3.6mm}]
+\node[du,text=gris] at (-.45,.75) {Durée}; \node[et,font=\small,text=gris] at (.4,.75) {Étape};
+\node[ex,text=gris] at (4.15,.75) {Ce qui se passe}; \node[fi,font=\small] at (11.75,.75) {Fichier principal};
+\draw[line width=2.4pt] (0,0)--(0,-7);
+\foreach \i/\d/\n/\e/\f in {
+0//Verilog/{Le circuit écrit comme un programme : « si a est plus grand que b, soustraire ».}/gcd.v,
+1/3 s/1. Synthèse/{Le code devient une liste de portes sky130 et de leurs connexions : la netlist.}/1\_synth.odb,
+2/2 s/2. Floorplan/{On fixe la taille, les rangées et la grille d'alimentation.}/2\_floorplan.odb,
+3/5 s/3. Placement/{Chaque porte trouve sa place sur une rangée.}/3\_place.odb,
+4/7 s/4. Horloge (CTS)/{Un arbre de buffers amène l'horloge à tous les registres.}/4\_cts.odb,
+5/23 s/5. Routage/{Les vrais fils et vias relient les portes. C'est l'étape la plus longue.}/5\_route.odb,
+6/4 s/6. Finition/{Remplissage des vides, mesure des fils, puis dessin complet.}/6\_final.gds,
+7/5 s/Contrôles/{Règles de dessin (DRC) et temps : c'est ici qu'on décide si la puce est bonne.}/6\_drc\_count.rpt}
+{ \node[arret] at (0,-\i) {}; \node[du] at (-.45,-\i) {\d}; \node[et] at (.4,-\i) {\n}; \node[ex] at (4.15,-\i) {\e}; \node[fi] at (11.75,-\i) {\f}; }
 \end{tikzpicture}
-\caption{Le flow complet de \cmd{gcd}. Il dure environ une minute, dont 21 s de routage au premier run.}
+\caption{Le flow complet de \cmd{gcd}, avec les durées du run à 1,1 ns. Le routage prend près de la moitié du temps.}
 \end{figure}
 
 \subsection{Le timing devient réaliste en avançant}
@@ -150,8 +152,8 @@ Les fils ne se croisent pas sans se toucher sur une seule couche. On en empile d
 \begin{tikzpicture}[x=1cm,y=1cm]
 \def\W{8.4}
 \fill[clair] (0,-.7) rectangle (\W,0); \node[font=\footnotesize] at (1.6,-.35) {silicium : transistors};
-\fill[probleme!75!black] (4.0,0) rectangle (4.25,.35);
-\foreach \y/\h/\c in {.55/.22/donnee!45,1.15/.25/donnee,1.8/.25/purple!70,2.5/.38/cyan!60!black,3.35/.38/violet!60,4.25/.5/horloge!80}
+\fill[probleme] (4.0,0) rectangle (4.25,.35);
+\foreach \y/\h/\c in {.55/.22/donnee,1.15/.25/encre,1.8/.25/encre,2.5/.38/encre,3.35/.38/encre,4.25/.5/encre}
  \fill[\c] (.5,\y) rectangle (\W-.5,\y+\h);
 \foreach \a/\b in {.35/.55,.77/1.15,1.4/1.8,2.05/2.5,2.88/3.35,3.73/4.25} \fill[gris] (6.3,\a) rectangle (6.55,\b);
 \fill[gris] (6.3,0) rectangle (6.55,.35);
@@ -249,12 +251,12 @@ Le WNS dit si c'est grave, le TNS dit si c'est étendu. Avec 61 retards, corrige
 
 \begin{figure}[H]
 \begin{minipage}{.44\linewidth}\includegraphics[width=\linewidth]{img/chemin-critique.png}\end{minipage}\hfill
-\begin{minipage}{.51\linewidth}\small
+\begin{minipage}{.51\linewidth}\small\raggedright
 \textbf{Le chemin critique sur la puce}\par\vspace{2mm}
-\textcolor{probleme}{\textbf{Rouge :}} le signal, de porte en porte.\par
+\textbf{Rouge :} le signal, de porte en porte.\par
 \textbf{Magenta :} les portes et registres du chemin.\par
-\textcolor{cyan!60!black}{\textbf{Cyan :}} l'horloge vers le registre de départ.\par
-\textcolor{bon}{\textbf{Vert :}} l'horloge vers le registre d'arrivée.\par\vspace{2mm}
+\textbf{Cyan :} l'horloge vers le registre de départ.\par
+\textbf{Vert :} l'horloge vers le registre d'arrivée.\par\vspace{2mm}
 Il part à gauche de \cmd{b\_reg[0]} et finit à droite dans \cmd{a\_reg[15]}.
 \end{minipage}
 \caption{Le même chemin critique, vu sur le layout du run à 1,1 ns.}
@@ -270,12 +272,12 @@ On a changé \textbf{une seule chose}, la période d'horloge, de 1,1 à 2,5 ns. 
 \begin{tikzpicture}
 \begin{axis}[width=\linewidth,height=6.6cm,ybar,bar width=9mm,ymin=0,ymax=5000,enlarge x limits=.12,
  symbolic x coords={Synthèse,Floorplan,Placement,Horloge,Routage},xtick=data,axis lines*=left,axis line style={draw=trait},
- tick style={draw=none},ymajorgrids,grid style={draw=clair},ylabel={Surface des portes (µm²)},ylabel style={font=\footnotesize},
+ tick style={draw=none},ymajorgrids,grid style={draw=trait!60},ylabel={Surface des portes (µm²)},ylabel style={font=\footnotesize},
  ytick={0,1000,...,5000},yticklabel style={font=\footnotesize,/pgf/number format/.cd,fixed,1000 sep={\,}},
  nodes near coords,nodes near coords style={font=\footnotesize,color=encre,/pgf/number format/.cd,fixed,1000 sep={}},
  legend style={draw=none,at={(0.01,.99)},anchor=north west,font=\footnotesize},legend image code/.code={\fill[#1] (0cm,-0.08cm) rectangle (0.3cm,0.14cm);}]
-\addplot[fill=probleme!80,draw=none] coordinates {(Synthèse,2313)(Floorplan,2811)(Placement,3834)(Horloge,4179)(Routage,4254)};
-\addplot[fill=bon!80,draw=none] coordinates {(Synthèse,2313)(Floorplan,2654)(Placement,3308)(Horloge,3462)(Routage,3597)};
+\addplot[fill=probleme,draw=none] coordinates {(Synthèse,2313)(Floorplan,2811)(Placement,3834)(Horloge,4179)(Routage,4254)};
+\addplot[fill=bon,draw=none] coordinates {(Synthèse,2313)(Floorplan,2654)(Placement,3308)(Horloge,3462)(Routage,3597)};
 \legend{Horloge 1{,}1 ns,Horloge 2{,}5 ns}
 \end{axis}
 \end{tikzpicture}
@@ -287,7 +289,7 @@ Pour gagner du temps, l'outil ajoute des buffers et remplace des portes par de p
 \begin{figure}[H]
 \begin{tikzpicture}
 \begin{axis}[width=\linewidth,height=5.6cm,ymin=-1.5,ymax=.35,symbolic x coords={Floorplan,Placement,Horloge,Routage global,Final},xtick=data,
- enlarge x limits=.12,axis lines*=left,axis line style={draw=trait},tick style={draw=none},ymajorgrids,grid style={draw=clair},
+ enlarge x limits=.12,axis lines*=left,axis line style={draw=trait},tick style={draw=none},ymajorgrids,grid style={draw=trait!60},
  ylabel={Slack setup (ns)},ylabel style={font=\footnotesize},ytick={-1.5,-1,-.5,0},yticklabels={{−1,5},{−1,0},{−0,5},0},yticklabel style={font=\footnotesize}]
 \draw[draw=encre] (rel axis cs:0,.8108)--(rel axis cs:1,.8108);
 \addplot[draw=probleme,line width=1.3pt,mark=*,mark options={fill=probleme}] coordinates {(Floorplan,-1.107)(Placement,-1.201)(Horloge,-1.233)(Routage global,-1.256)(Final,-1.245)};
@@ -310,7 +312,7 @@ Pour gagner du temps, l'outil ajoute des buffers et remplace des portes par de p
 \subsection{Pourquoi on demande 38 \% et on obtient 72 \%}
 \begin{figure}[H]
 \begin{tikzpicture}[x=.125cm,y=.85cm]
-\foreach \y/\a/\t/\c in {2.4/39.3/{Après la synthèse}/gris!50,1.2/61.1/{Final, 2,5 ns}/bon!80,0/72.3/{Final, 1,1 ns}/probleme!80}{
+\foreach \y/\a/\t/\c in {2.4/39.3/{Après la synthèse}/gris!50,1.2/61.1/{Final, 2,5 ns}/bon,0/72.3/{Final, 1,1 ns}/probleme}{
  \fill[clair] (0,\y) rectangle (100,\y+.75); \fill[\c] (0,\y) rectangle (\a,\y+.75); \draw[draw=trait] (0,\y) rectangle (100,\y+.75);
  \node[anchor=east,align=right,font=\small] at (-1,\y+.375) {\t};}
 \node[anchor=west,font=\small\bfseries] at (40,2.775) {39 \%}; \node[anchor=west,font=\small\bfseries] at (62,1.575) {61 \%}; \node[anchor=west,font=\small\bfseries] at (73,.375) {72 \%};
@@ -337,7 +339,7 @@ Un script qui finit avec le code 0 dit seulement que les programmes sont allés 
 \subsection{Le routeur se corrige tout seul}
 \begin{figure}[H]
 \begin{tikzpicture}[x=1cm,y=.015cm]
-\foreach \x/\v in {0/122,3/38,6/30,9/0}{ \fill[probleme!80] (\x,0) rectangle (\x+1.8,\v); \node[above,font=\small\bfseries] at (\x+.9,\v) {\v}; }
+\foreach \x/\v in {0/122,3/38,6/30,9/0}{ \fill[probleme] (\x,0) rectangle (\x+1.8,\v); \node[above,font=\small\bfseries] at (\x+.9,\v) {\v}; }
 \draw[draw=trait] (-.3,0)--(11.2,0);
 \foreach \x/\t in {0/{1\textsuperscript{er} passage},3/{2\textsuperscript{e}},6/{3\textsuperscript{e}},9/{4\textsuperscript{e}}} \node[below,font=\footnotesize] at (\x+.9,0) {\t};
 \end{tikzpicture}
@@ -365,7 +367,8 @@ Le run de base a été refait. Netlist, placement et routage sont identiques à 
 29/12/2026 & Deuxième run & Même puce, à la date près.\\\addlinespace
 29/12/2026 & Visite de la puce & OpenROAD pour les portes et le timing, KLayout pour les transistors.\\\addlinespace
 29/12/2026 & Horloge à 2,5 ns & Timing tenu, surface et puissance en baisse.\\\addlinespace
-29/12/2026 & Vues « portes » et web & Deux options ajoutées au script de visite.\\\bottomrule
+29/12/2026 & Vues « portes » et web & Deux options ajoutées au script de visite.\\\addlinespace
+29/12/2026 & Page de suivi & Les étapes d'un run en direct, et la comparaison de deux runs.\\\bottomrule
 \end{tabularx}\end{center}
 
 \subsection{Les erreurs, et ce qui les a corrigées}
@@ -376,18 +379,19 @@ Règle du cahier : on n'efface jamais une erreur, on la raye. Ce sont elles qui 
 \begin{tabularx}{\linewidth}{@{}YY@{}}
 \toprule
 \textbf{Ce qu'on croyait} & \textbf{Ce qui est vrai}\\\midrule
-\multicolumn{2}{@{}l}{\textbf{\textcolor{probleme}{Sur le plan}}}\\\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Sur le plan}}\\\addlinespace
 \err{Attendre que gcd tourne avant de coder.}{L'infrastructure ne dépend pas des résultats : elle avance en parallèle.}
 \err{Reprendre le code de eda-copilot-openroad.}{Il sert de référence : il génère du Tcl et n'a pas de tests.}
 \err{Les métriques sont dans metrics.json.}{ORFS écrit metadata.json.}
 \err{Le mot « reward » est à éviter.}{On dit « score » tant que rien n'est entraîné. Il pourra servir de reward ensuite.}
-\multicolumn{2}{@{}l}{\textbf{\textcolor{probleme}{Sur la machine}}}\\\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Sur la machine}}\\\addlinespace
 \err{Rien n'est installé.}{Presque tout l'était, depuis octobre.}
 \err{Retélécharger hello-world ne change rien.}{Le tag désignait une image plus récente.}
 \err{Ne pas installer KLayout.}{Règle changée par le propriétaire, pour regarder seulement. Le flow reste dans Docker.}
 \err{Relancer le script refait le run.}{Dans le même dossier, make voit que tout est à jour et ne fait rien. Il faut un dossier neuf.}
 \err{Ctrl+C arrête la vue web.}{OpenROAD l'ignorait et le conteneur continuait. Le script l'arrête lui-même.}
-\multicolumn{2}{@{}l}{\textbf{\textcolor{probleme}{Sur la puce}}}\\\addlinespace
+\err{La page de suivi montre bien un run arrêté.}{Elle montrait toutes les étapes terminées. Il a fallu tuer un run pour le voir.}
+\multicolumn{2}{@{}l}{\textbf{Sur la puce}}\\\addlinespace
 \err{metadata.json suffit pour juger un run.}{Il contient le DRC du routeur, pas celui de KLayout.}
 \err{Le premier passage du routeur finit à 117 violations.}{122 : le log affiche 117 pendant le passage, puis le total.}
 \err{La période ne change jamais le hold.}{Vrai entre deux registres. Faux depuis une entrée, dont le délai vaut ici 20 \% de la période.}
@@ -475,7 +479,8 @@ Essaie de répondre avec tes mots avant de regarder les réponses, page~\pageref
 \cmd{scripts/run\_orfs.sh gcd 2.5} & même design à 2,5 ns, variante clk2p5\\\addlinespace
 \cmd{scripts/view\_gui.sh gcd final} & ouvrir la puce dans OpenROAD\\\addlinespace
 \cmd{scripts/view\_gui.sh -{}-gates gcd final clk2p5} & portes, broches et noms, run à 2,5 ns\\\addlinespace
-\cmd{scripts/view\_gui.sh -{}-web gcd} & vue dans le navigateur\\\bottomrule
+\cmd{scripts/view\_gui.sh -{}-web gcd} & vue dans le navigateur\\\addlinespace
+\cmd{scripts/flow\_page.py -{}-watch -{}-open} & suivre un run et comparer les runs\\\bottomrule
 \end{tabularx}\end{center}
 
 \subsection{Où lire les résultats}
