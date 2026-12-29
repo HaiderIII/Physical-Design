@@ -3,6 +3,8 @@
 Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb-addon 0.1] [--cts-cluster-size 30]
        .venv/bin/python -m agent random --trials 20 --seed 1
        .venv/bin/python -m agent log
+       .venv/bin/python -m agent --task gcd-speed random --trials 20 --seed 1
+Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", shortest clock period that is met.
 """
 import argparse
 import sys
@@ -11,7 +13,7 @@ from pydantic import ValidationError
 
 from agent.log import LogError
 from agent.metrics import score
-from agent.models import Parameters
+from agent.models import SpeedParameters
 from agent.random_search import search
 from agent.runner import TIMEOUT_S, Bench, Busy
 from agent.tasks import TASKS
@@ -21,6 +23,8 @@ def show(record) -> str:
     m = record.metrics
     area = "" if m.core_area_um2 is None else f"core {m.core_area_um2:.0f} um2, setup {m.setup_ws_ns or 0:+.3f} ns" if m.setup_ws_ns is not None else ""
     settings = " ".join(record.parameters.make_args()) or "published settings"
+    if record.task.goal == "speed":
+        settings = f"clock={record.parameters.clock_ns:g} ns ({1000 / record.parameters.clock_ns:.0f} MHz) " + settings
     return "  ".join(x for x in (record.trial, f"{record.verdict:10}", f"{record.seconds:6.1f} s", record.entrant, settings, area, "; ".join(record.reasons)) if x)
 
 
@@ -29,7 +33,7 @@ def main() -> int:
     parser.add_argument("--task", choices=TASKS, default="gcd")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="run one trial")
-    for name, field in Parameters.model_fields.items():
+    for name, field in SpeedParameters.model_fields.items():
         kind = int if "int" in str(field.annotation) else float
         run.add_argument("--" + name.lower().replace("_", "-"), dest=name, type=kind, help=field.description.replace("%", "%%"))
     run.add_argument("--entrant", default="manual")
@@ -42,7 +46,7 @@ def main() -> int:
     bench = Bench(TASKS[args.task])
     try:
         if args.command == "run":
-            record = bench.run(Parameters(**{name: getattr(args, name) for name in Parameters.model_fields}), args.entrant, args.timeout)
+            record = bench.run(bench.task.space(**{name: value for name in SpeedParameters.model_fields if (value := getattr(args, name)) is not None}), args.entrant, args.timeout)
             print(show(record))
             return 0 if record.verdict == "valid" else 1
         if args.command == "random":
@@ -56,9 +60,9 @@ def main() -> int:
         return 130
     for record in records:
         print(show(record))
-    scored = [r for r in records if score(r) is not None]
+    scored = [r for r in records if r.task == bench.task and score(r) is not None]
     if scored:
-        print("best:", min(scored, key=score).trial)
+        print(f"best for {args.task}:", min(scored, key=score).trial)
     return 0
 
 

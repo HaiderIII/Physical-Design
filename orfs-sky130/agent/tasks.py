@@ -7,4 +7,29 @@ GCD = Task(design="gcd", platform="sky130hd", clock_ns=2.5, inputs={
     "pdk": "2e41d55f521abf694fa88913410b8a2e542e894764740f1e1a92af89e78d6b9d",
     "sdc": "b2cf9e5f5df46d7d7b8e599fa9b71e2a50359fcd9ef4906a63136658b3207cad",
 })
-TASKS = {"gcd": GCD}
+
+# designs/sky130hd/gcd/constraint.sdc of ORFS (BSD-3-Clause). The input and output delays are
+# a share of the period, so they follow the clock.
+GCD_SDC = """current_design gcd
+
+set clk_name core_clock
+set clk_port_name clk
+set clk_period {clock}
+set clk_io_pct 0.2
+
+set clk_port [get_ports $clk_port_name]
+
+create_clock -name $clk_name -period $clk_period $clk_port
+set clk_io_name vclk_$clk_name
+create_clock -name $clk_io_name -period $clk_period
+set_clock_latency 0.290 [get_clocks $clk_name]
+set_clock_latency 0.290 [get_clocks $clk_io_name]
+
+set non_clock_inputs [all_inputs -no_clocks]
+
+set_input_delay [expr { $clk_period * $clk_io_pct }] -clock $clk_io_name $non_clock_inputs
+set_output_delay [expr { $clk_period * $clk_io_pct }] -clock $clk_io_name [all_outputs]
+"""
+GCD_SPEED = Task(design="gcd", platform="sky130hd", goal="speed", sdc_template=GCD_SDC,
+                 inputs={name: value for name, value in GCD.inputs.items() if name != "sdc"})
+TASKS = {"gcd": GCD, "gcd-speed": GCD_SPEED}

@@ -34,8 +34,16 @@ Reference clock for `gcd`: 2.5 ns, decided by the owner on 2026-12-29. The publi
 with `scripts/run_orfs.sh gcd 2.5` (variant `clk2p5`). The rule above is unchanged.
 
 First objective: smallest core area, at a fixed clock. Report power and slack
-beside it. The verdict must not depend on the LLM. For later training
-experiments, the same verdict and score can serve as a reward.
+beside it.
+
+Objective since 2026-12-29, decided by the owner: shortest clock period among valid runs,
+task `gcd-speed`. The entrant picks the clock inside the range published by ORFS (0.8 to
+5.0 ns). The reason: random search came within 0.7 % of the smallest core the settings allow,
+so the area goal could not separate two entrants. The score is the period that was asked for
+and met, not "period minus slack": input and output delays are 20 % of the period.
+
+The verdict must not depend on the LLM. For later training experiments, the same verdict and
+score can serve as a reward.
 
 ## Guardrails
 - The LLM can only call typed tools. No shell, no free Tcl.

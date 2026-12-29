@@ -15,35 +15,40 @@ from pydantic import ValidationError
 
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
-from agent.models import Metrics, Parameters, Task
+from agent.models import Metrics, Parameters, SpeedParameters, Task
 from agent.random_search import draw, search
 from agent.runner import Bench, Busy
-from agent.tasks import GCD
+from agent.tasks import GCD, GCD_SPEED
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SLOW = FIXTURES / "gcd_sky130hd_clk2p5_metadata.json"  # real run, 2.5 ns clock, timing met
 FAST = FIXTURES / "gcd_sky130hd_metadata.json"  # real run, 1.1 ns clock, timing violated
-TASK = Task(design="gcd", platform="sky130hd", clock_ns=2.5, inputs={})
 
 
 class ParametersTest(unittest.TestCase):
     def test_bounds_are_the_published_ones(self):
         published = json.loads((FIXTURES / "gcd_autotuner.json").read_text())
-        for name in Parameters.model_fields:
-            low, high = published[name]["minmax"]
-            kind = {"int": int, "float": float}[published[name]["type"]]
+        for name in SpeedParameters.model_fields:
+            setting = published["_SDC_CLK_PERIOD" if name == "clock_ns" else name]
+            low, high = setting["minmax"]
+            kind = {"int": int, "float": float}[setting["type"]]
             step = 1 if kind is int else 0.001
             for good in (low, high):
-                self.assertEqual(getattr(Parameters(**{name: kind(good)}), name), good)
+                self.assertEqual(getattr(SpeedParameters(**{"clock_ns": 2.0, name: kind(good)}), name), good)
             for bad in (kind(low - step), kind(high + step)):
                 with self.assertRaises(ValidationError, msg=f"{name}={bad}"):
-                    Parameters(**{name: bad})
+                    SpeedParameters(**{"clock_ns": 2.0, name: bad})
 
     def test_refuses_anything_else(self):
         for bad in ({"SDC_FILE": "/tmp/easy.sdc"}, {"clock_ns": 10.0}, {"CORE_UTILIZATION": "40"}, {"CORE_UTILIZATION": True},
                     {"CORE_UTILIZATION": 40.5}, {"PLACE_DENSITY_LB_ADDON": float("nan")}, {"PLACE_DENSITY_LB_ADDON": "0.1; rm -rf /"}):
             with self.assertRaises(ValidationError, msg=str(bad)):
                 Parameters(**bad)
+
+    def test_a_task_is_complete(self):
+        for bad in ({}, {"goal": "speed"}, {"goal": "speed", "clock_ns": 2.5, "sdc_template": "x"}):
+            with self.assertRaises(ValidationError, msg=str(bad)):
+                Task(design="gcd", platform="sky130hd", inputs={}, **bad)
 
     def test_cannot_change_after_validation(self):
         with self.assertRaises(ValidationError):
@@ -71,9 +76,8 @@ class VerdictTest(unittest.TestCase):
     def test_real_runs(self):
         good = self.measure()
         self.assertEqual((good.core_area_um2, good.clock_ns, good.router_drc, good.klayout_drc), (5885.64, 2.5, 0, 0))
-        self.assertEqual(judge(TASK, "completed", good), ("valid", []))
-        fast = TASK.model_copy(update={"clock_ns": 1.1})
-        self.assertEqual(judge(fast, "completed", self.measure(FAST)), ("infeasible", ["setup slack -1.245 ns"]))
+        self.assertEqual(judge(2.5, "completed", good), ("valid", []))
+        self.assertEqual(judge(1.1, "completed", self.measure(FAST)), ("infeasible", ["setup slack -1.245 ns"]))
 
     def test_unknown_is_never_zero(self):
         self.assertEqual(self.measure(drc=None).klayout_drc, None)
@@ -84,13 +88,13 @@ class VerdictTest(unittest.TestCase):
             for bad in (None, "N/A", "ERR", True, float("nan"), float("inf"), []):
                 metrics = self.measure(**{key: bad})
                 self.assertIsNone(getattr(metrics, name), f"{key}={bad}")
-                self.assertEqual(judge(TASK, "completed", metrics)[0], "failed")
+                self.assertEqual(judge(2.5, "completed", metrics)[0], "failed")
 
     def test_no_metrics_file(self):
         with tempfile.TemporaryDirectory() as folder:
             metrics = read_metrics(Path(folder))
         self.assertEqual(metrics, Metrics())
-        self.assertEqual(judge(TASK, "completed", metrics)[0], "failed")
+        self.assertEqual(judge(2.5, "completed", metrics)[0], "failed")
 
     def test_unconstrained_timing_is_unknown(self):
         self.assertIsNone(self.measure(finish__timing__setup__ws=1e30).setup_ws_ns)
@@ -99,17 +103,17 @@ class VerdictTest(unittest.TestCase):
         cases = [({"detailedroute__route__drc_errors": 3}, "0", "3 router DRC errors"), ({}, "2", "2 KLayout DRC errors"),
                  ({"finish__timing__setup__ws": -0.001}, "0", "setup slack -0.001 ns"), ({"finish__timing__hold__ws": -0.2}, "0", "hold slack -0.2 ns")]
         for changes, drc, reason in cases:
-            self.assertEqual(judge(TASK, "completed", self.measure(drc=drc, **changes)), ("infeasible", [reason]))
+            self.assertEqual(judge(2.5, "completed", self.measure(drc=drc, **changes)), ("infeasible", [reason]))
 
     def test_a_relaxed_clock_is_caught(self):
         slow = self.measure(constraints__clocks__details=["core_clock: 5.0000", "vclk_core_clock: 5.0000"])
-        self.assertEqual(judge(TASK, "completed", slow)[0], "failed")
+        self.assertEqual(judge(2.5, "completed", slow)[0], "failed")
         mixed = self.measure(constraints__clocks__details=["core_clock: 2.5000", "vclk_core_clock: 5.0000"])
         self.assertIsNone(mixed.clock_ns)
 
     def test_good_metrics_do_not_save_a_failed_run(self):
         for outcome in ("crash", "timeout", "environment", "interrupted"):
-            self.assertEqual(judge(TASK, outcome, self.measure()), ("failed", [outcome]))
+            self.assertEqual(judge(2.5, outcome, self.measure()), ("failed", [outcome]))
 
 
 class BenchTest(unittest.TestCase):
@@ -149,7 +153,7 @@ class BenchTest(unittest.TestCase):
             "no_drc_count": ("completed", "failed", "unknown KLayout DRC count"),
             "drc": ("completed", "infeasible", "4 KLayout DRC errors"),
             "late": ("completed", "infeasible", "setup slack -0.05 ns"),
-            "easy_clock": ("completed", "failed", "clock is 5 ns, the task asks for 2.5 ns"),
+            "easy_clock": ("completed", "failed", "clock is 5 ns, the trial asked for 2.5 ns"),
             "other_rtl": ("completed", "failed", "inputs differ from the task: rtl"),
         }
         for mode, (outcome, verdict, reason) in expected.items():
@@ -208,6 +212,37 @@ class BenchTest(unittest.TestCase):
         many = draw(3, 2000)
         self.assertEqual({p.CORE_UTILIZATION for p in many}, set(range(20, 51)))
         self.assertGreater(max(p.PLACE_DENSITY_LB_ADDON for p in many), 0.19)
+
+    def test_speed_task(self):
+        bench = Bench(GCD_SPEED, self.runs, self.bench.script, grace=1.0)
+        def play(clock, mode="ok", read=None):
+            asked = SpeedParameters(clock_ns=clock, CORE_UTILIZATION=40)
+            (self.runs / "task_inputs.json").write_text(json.dumps(GCD_SPEED.inputs_for(read or asked)))
+            with mock.patch.dict(os.environ, FAKE_ORFS=mode):
+                return bench.run(asked, "test")
+        fast, slow, late = play(2.345), play(3.1), play(1.0, "late")
+        self.assertEqual(json.loads((self.runs / "arguments.json").read_text()), ["gcd", "1", "t0003", "CORE_UTILIZATION=40"])
+        self.assertEqual([(r.verdict, score(r)) for r in (fast, slow, late)], [("valid", 2.345), ("valid", 3.1), ("infeasible", None)])
+        # Asking for a fast clock and running a slow one is caught twice: by the timing tool and by the hash of the SDC.
+        self.assertEqual(play(2.0, "easy_clock").reasons, ["clock is 5 ns, the trial asked for 2 ns"])
+        self.assertEqual(play(2.0, read=SpeedParameters(clock_ns=4.0)).reasons, ["inputs differ from the task: sdc"])
+        self.assertEqual(self.bench.log.records()[0], fast)  # the clock survives the log
+        self.assertIs(type(self.bench.log.records()[0].parameters), SpeedParameters)
+
+    def test_a_task_refuses_the_settings_of_the_other(self):
+        for bench, wrong in ((self.bench, SpeedParameters(clock_ns=5.0)), (Bench(GCD_SPEED, self.runs, self.bench.script), Parameters())):
+            with self.assertRaises(ValueError):
+                bench.run(wrong, "test")
+        self.assertEqual(self.bench.log.records(), [])
+
+    def test_the_published_sdc_gives_the_known_hash(self):
+        self.assertEqual(GCD_SPEED.inputs_for(SpeedParameters(clock_ns=2.5)), GCD.inputs)
+
+    def test_random_search_counts_each_task_apart(self):
+        with mock.patch.dict(os.environ, FAKE_ORFS="crash"):
+            search(self.bench, 1, 2, lambda record: None)
+            search(Bench(GCD_SPEED, self.runs, self.bench.script), 1, 2, lambda record: None)
+        self.assertEqual([r.parameters for r in self.bench.log.records()], draw(1, 2) + draw(1, 2, SpeedParameters))
 
     def test_a_folder_left_by_a_power_cut_is_kept(self):
         left = self.runs / "logs" / "sky130hd" / "gcd" / "t0001"

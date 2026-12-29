@@ -36,6 +36,7 @@ if mode == "missing_hold":
     del data["finish__timing__hold__ws"]
 if mode == "late":
     data["finish__timing__setup__ws"] = -0.05
+data["constraints__clocks__details"] = [f"core_clock: {float(clock):.4f}", f"vclk_core_clock: {float(clock):.4f}"]
 if mode == "easy_clock":
     data["constraints__clocks__details"] = ["core_clock: 5.0000", "vclk_core_clock: 5.0000"]
 if mode != "no_metrics":

@@ -35,13 +35,16 @@ Last update: 2026-12-29
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Nothing.
+- Milestone 3, random search with the new goal (task `gcd-speed`): Claude, branch `main`,
+  since 2026-12-29. Fixed before the first run: 20 trials, seed 1, goal = shortest clock
+  period among valid trials. The entrant picks the clock, between 0.8 and 5.0 ns, the range
+  ORFS publishes for `gcd`, and the same three settings as before. Verdict unchanged.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
 - Milestone 3, second half: AutoTuner reference with 20 trials. Not started.
-- Before the LLM entrant: change the goal or the design, see "Random search". Owner decides.
+- The LLM entrant will use the goal decided by the owner on 2026-12-29: the fastest valid chip.
 
 ## Test bench (2026-12-29)
 ```bash

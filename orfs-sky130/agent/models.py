@@ -1,11 +1,13 @@
 """What a trial may change, and what it records.
 
-The clock and the design are in Task, not in Parameters: an entrant that could
-relax the clock would "fix" the timing without improving the chip.
+There are two goals. "area": the clock is fixed by the Task, because an entrant that could
+relax it would "fix" the timing without improving the chip. "speed": the entrant picks the
+clock and the fastest valid chip wins, so a relaxed clock only gives a worse score.
 """
+import hashlib
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Frozen(BaseModel):
@@ -23,16 +25,44 @@ class Parameters(Frozen):
     CTS_CLUSTER_SIZE: int | None = Field(None, ge=10, le=200, description="Largest number of registers driven by one clock buffer.")
 
     def make_args(self) -> list[str]:
-        return [f"{name}={value}" for name, value in self.model_dump(exclude_none=True).items()]
+        return [f"{name}={value}" for name, value in self.model_dump(exclude_none=True, exclude={"clock_ns"}).items()]
+
+
+class SpeedParameters(Parameters):
+    """The same settings and the clock. Its range is _SDC_CLK_PERIOD in the same ORFS file."""
+    clock_ns: float = Field(ge=0.8, le=5.0, description="Clock period in ns. Shorter is faster, and harder to meet.")
 
 
 class Task(Frozen):
     """The fixed part of a comparison: every entrant gets the same one."""
     design: str
     platform: str
-    clock_ns: float = Field(gt=0)
+    goal: Literal["area", "speed"] = "area"
+    clock_ns: float | None = Field(None, gt=0)
     # SHA-256 of the files the flow reads. A run with other inputs is not comparable.
     inputs: dict[str, str]
+    # "speed" only: the published SDC, with {clock} in place of the period.
+    sdc_template: str | None = None
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if (self.goal == "area") != (self.clock_ns is not None) or (self.goal == "speed") != (self.sdc_template is not None):
+            raise ValueError("an area task fixes the clock, a speed task gives the SDC template")
+        return self
+
+    @property
+    def space(self) -> type[Parameters]:
+        return SpeedParameters if self.goal == "speed" else Parameters
+
+    def clock_for(self, parameters: Parameters) -> float:
+        return parameters.clock_ns if self.goal == "speed" else self.clock_ns
+
+    def inputs_for(self, parameters: Parameters) -> dict[str, str]:
+        """What the run must have read. The SDC may differ from the published one by its period only."""
+        if self.goal == "area":
+            return self.inputs
+        sdc = self.sdc_template.replace("{clock}", f"{parameters.clock_ns:g}")
+        return {**self.inputs, "sdc": hashlib.sha256(sdc.encode()).hexdigest()}
 
 
 class Metrics(Frozen):
@@ -64,7 +94,7 @@ class Record(Frozen):
     started: str
     seconds: float
     task: Task
-    parameters: Parameters
+    parameters: SpeedParameters | Parameters
     outcome: Outcome
     verdict: Verdict
     reasons: list[str]

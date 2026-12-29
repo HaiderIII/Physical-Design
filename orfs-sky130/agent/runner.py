@@ -76,7 +76,7 @@ class Bench:
         self._stop_container(trial)
 
     def _launch(self, trial: str, parameters: Parameters, timeout: float) -> tuple[str, list[str], BaseException | None]:
-        command = [str(self.script), self.task.design, f"{self.task.clock_ns:g}", trial, *parameters.make_args()]
+        command = [str(self.script), self.task.design, f"{self.task.clock_for(parameters):g}", trial, *parameters.make_args()]
         env = {**os.environ, "ORFS_RUNS_DIR": str(self.runs)}
         with tempfile.TemporaryFile("w+", errors="replace") as said:
             process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=said, start_new_session=True)
@@ -102,6 +102,8 @@ class Bench:
 
     def run(self, parameters: Parameters, entrant: str, timeout: float = TIMEOUT_S, **llm) -> Record:
         """One trial. Raises Busy or LogError before starting; otherwise it is always logged."""
+        if type(parameters) is not self.task.space:
+            raise ValueError(f"this task takes {self.task.space.__name__}, not {type(parameters).__name__}")
         with self._alone():
             trial = self._next_name(self.log.records())
             started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -109,12 +111,13 @@ class Bench:
             outcome, errors, stop = self._launch(trial, parameters, timeout)
             seconds = round(time.monotonic() - clock, 1)
             metrics = read_metrics(self._folder("reports", trial)) if outcome == "completed" else Metrics()
-            verdict, reasons = judge(self.task, outcome, metrics)
+            verdict, reasons = judge(self.task.clock_for(parameters), outcome, metrics)
             reasons += errors
             inputs = self._inputs(trial)
             image = inputs.pop("image", None)
-            if outcome == "completed" and inputs != self.task.inputs:
-                changed = sorted(k for k in inputs.keys() | self.task.inputs.keys() if inputs.get(k) != self.task.inputs.get(k))
+            expected = self.task.inputs_for(parameters)
+            if outcome == "completed" and inputs != expected:
+                changed = sorted(k for k in inputs.keys() | expected.keys() if inputs.get(k) != expected.get(k))
                 verdict, reasons = "failed", ["inputs differ from the task: " + ", ".join(changed)]
             record = Record(trial=trial, entrant=entrant, started=started, seconds=seconds, task=self.task, parameters=parameters,
                             outcome=outcome, verdict=verdict, reasons=reasons, metrics=metrics, image=image, **llm)
