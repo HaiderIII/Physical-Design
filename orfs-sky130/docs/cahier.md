@@ -89,6 +89,8 @@ qu'il faut en retenir.
 - **Passage de routage :** le routeur pose tous les fils, compte ses erreurs, puis recommence là
   où il y en a, jusqu'à zéro.
 - **Chute de tension (IR drop) :** la tension perdue dans les fils d'alimentation.
+- **TPE :** l'algorithme de recherche d'AutoTuner. Il compare les réglages des bons et des mauvais
+  essais, puis propose des réglages qui ressemblent aux bons.
 - **Dichotomie :** chercher une limite en coupant l'intervalle en deux à chaque essai.
 - **Sous-étape :** une partie d'une étape du flow, avec son propre journal. Notre script en suit 21 pour gcd.
 - **Signature (clé privée / clé publique) :** la clé privée signe un message, la clé publique
@@ -567,4 +569,24 @@ vrai, mais pas à quelques ps près. Elle trouve donc une limite, pas la limite.
 sauts est supposée : les choix d'OpenROAD entre deux essais voisins n'ont pas été comparés.
 **Question pour réviser :** t0058 (2,425 ns) rate. Est-ce que cela prouve qu'aucune puce ne passe à
 2,40 ns ?
+**Avec mes mots :**
+
+### 2026-12-29 - L'algorithme d'AutoTuner dans notre banc (Claude)
+**But :** une troisième référence, plus savante que le hasard, avant de tester un LLM.
+**Fait :** AutoTuner est dans l'image Docker, mais sans ses bibliothèques. `agent/tpe_search.py`
+utilise donc directement son algorithme par défaut, TPE, avec la même version d'hyperopt. Les
+réglages, les plages et le juge sont ceux des autres concurrents.
+**Problème et cause :** par défaut, AutoTuner tire ses 20 premiers essais au hasard. Avec un budget
+de 20, il n'apprendrait jamais. On a choisi 5 essais au hasard, puis 15 choisis. C'est écrit dans
+les règles, publiées avant le premier essai.
+**Autre différence :** AutoTuner note « horloge moins marge ». Avec cette note, une puce trop lente
+peut passer devant une puce valide. Ici, une puce valide passe toujours devant.
+**Résultat :** 12 valides, 8 trop lentes, aucune erreur DRC. Le meilleur est t0063 : 2,498 ns, soit
+400 MHz. C'est le 3e essai, donc un essai au hasard. Les 15 essais choisis n'ont pas fait mieux.
+**Leçon :** une méthode savante ne gagne pas toujours. La dichotomie cherche un seul réglage et sait
+que plus lent est plus facile. TPE cherche quatre réglages et ne sait rien au départ.
+**Vérifié / supposé :** t0081 refait t0063 : DEF et netlist identiques octet par octet. On ne peut
+pas dire que TPE est moins bon que le hasard : un seul tirage a été fait pour chacun.
+**Question pour réviser :** pourquoi un AutoTuner qui fait ses 20 essais au hasard ne serait-il pas
+une référence de plus ?
 **Avec mes mots :**

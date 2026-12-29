@@ -35,23 +35,20 @@ Last update: 2026-12-29
   search, fastest chip".
 - Milestone 3, bisection on the clock (`agent/bisection.py`), 12 trials. See "Bisection, fastest
   chip". The public site has a page on the test bench (`/tests`).
+- Milestone 3 is reached: TPE, the default algorithm of AutoTuner (`agent/tpe_search.py`), 20
+  trials. See "TPE search, fastest chip". The entrant to beat is bisection, 412 MHz.
 - `scripts/substeps.py`: the sub-steps of a run (state, time, commands, measures), finished or
   still running. The public site uses it, also live (`scripts/direct.py` in the site repo).
 - `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Claude, AutoTuner reference on `gcd-speed`, `main`: `agent/tpe_search.py`. Rules fixed before
-  the first trial: 20 trials, seed 1, same ranges and settings as random search. It is not the
-  AutoTuner program but its default algorithm (TPE of hyperopt 0.3.0, gamma 0.25), called by the
-  bench. Two changes, decided beforehand: 5 random trials at the start instead of 20, because 20
-  would use the whole budget; and valid trials ranked by clock, others after them by lateness,
-  instead of "period minus slack".
+- Nothing.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
-- Milestone 3, second half: AutoTuner reference with 20 trials. Not started.
+- Milestone 4: LLM entrant on `gcd-speed`, 20 trials at most. The owner chooses the model first.
 - The LLM entrant will use the goal decided by the owner on 2026-12-29: the fastest valid chip.
 
 ## Test bench (2026-12-29)
@@ -180,6 +177,38 @@ Limits:
   setting was not tried.
 
 Control: t0060 repeated t0057. Same DEF and netlist.
+
+## TPE search, fastest chip (2026-12-29, gcd-speed, 20 trials, seed 1)
+```bash
+.venv/bin/python -m agent --task gcd-speed tpe --trials 20 --seed 1   # 22 min
+```
+This is the default algorithm of AutoTuner, not the AutoTuner program. Fixed before the first run
+(commit `edf28f6`): hyperopt 0.3.0 and gamma 0.25 as in AutoTuner, same settings and ranges as
+random search. Changed on purpose: 5 random trials at the start instead of 20 (20 would use the
+whole budget), and valid trials ranked by clock, others after them by lateness.
+12 valid, 8 infeasible, all 8 because of setup timing. DRC is 0 in all 20.
+
+| Trial | Clock | Utilization | Density add-on | Cluster | Verdict | Setup slack |
+|-------|-------|-------------|----------------|---------|---------|-------------|
+| t0063 (best) | 2.498 ns, 400 MHz | 35 | 0.001 | 174 | valid | +0.005 ns |
+| t0079 | 2.474 ns, 404 MHz | 36 | 0.067 | 29 | infeasible | -0.016 ns |
+| t0067 | 2.337 ns, 428 MHz | 44 | 0.002 | 131 | infeasible | -0.133 ns |
+| t0062 | 2.563 ns, 390 MHz | 28 | 0.084 | 22 | valid | +0.033 ns |
+
+Best is trial 3, one of the 5 random ones: the 15 chosen trials did not improve it.
+
+| Entrant | Best | Found at trial | Trials used |
+|---------|------|----------------|-------------|
+| Bisection | 2.427 ns, 412 MHz | 10 | 12 |
+| Random, seed 1 | 2.452 ns, 408 MHz | 17 | 20 |
+| TPE, seed 1 | 2.498 ns, 400 MHz | 3 | 20 |
+
+Limits:
+- One seed for random and one for TPE. This does not show that TPE is worse than chance.
+- TPE searches four settings with 15 chosen trials. Bisection searches one, and it is told that
+  slower is easier. AutoTuner is normally given many more trials.
+
+Control: t0081 repeated t0063. Same DEF and netlist.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
