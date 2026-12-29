@@ -1,0 +1,30 @@
+% Épaisseurs lues dans le LEF technologique du PDK. 1 µm = 8 mm. Les écarts sont schématiques.
+% met1, met3 et met5 vont de gauche à droite : on les voit en long.
+% li1, met2 et met4 viennent vers le lecteur : on les voit en bout.
+\begin{tikzpicture}[x=1cm,y=8mm,plein/.style={fill=encre},lien/.style={fill=trait}]
+\def\E{.5}\def\L{8.6}
+\pgfmathsetmacro\yli{.95}               \pgfmathsetmacro\tli{\yli+\val{couche/li1}}
+\pgfmathsetmacro\ya{\tli+\E}            \pgfmathsetmacro\ta{\ya+\val{couche/met1}}
+\pgfmathsetmacro\yb{\ta+\E}             \pgfmathsetmacro\tb{\yb+\val{couche/met2}}
+\pgfmathsetmacro\yc{\tb+\E}             \pgfmathsetmacro\tc{\yc+\val{couche/met3}}
+\pgfmathsetmacro\yd{\tc+\E}             \pgfmathsetmacro\td{\yd+\val{couche/met4}}
+\pgfmathsetmacro\ye{\td+\E}             \pgfmathsetmacro\te{\ye+\val{couche/met5}}
+\draw[draw=trait,fill=clair] (0,-.75) rectangle (\L,0);
+\node[font=\small] at (6.6,-.38) {silicium};
+% transistor : diffusion de chaque côté de la grille
+\fill[encre!45] (.9,-.28) rectangle (2.2,0) (2.6,-.28) rectangle (3.9,0);
+\fill[problemefond] (2.2,.05) rectangle (2.6,.45);
+% empilement de vias
+\foreach \x in {1.25,3.2} { \fill[lien] (\x,0) rectangle (\x+.3,\yli); \fill[donneefond] (\x-.15,\yli) rectangle (\x+.45,\tli); }
+\fill[lien] (3.2,\tli) rectangle (3.5,\ya) (3.2,\ta) rectangle (3.5,\yb) (3.2,\tb) rectangle (3.5,\yc) (3.2,\tc) rectangle (3.5,\yd) (3.1,\td) rectangle (3.6,\ye);
+\fill[plein] (.5,\ya) rectangle (\L-.4,\ta) (.5,\yc) rectangle (\L-.4,\tc) (.5,\ye) rectangle (\L-.4,\te);
+\foreach \x in {1.5,3.05,4.6,6.15} \fill[plein] (\x,\yb) rectangle (\x+.6,\tb);
+\foreach \x in {2.9,5.6} \fill[plein] (\x,\yd) rectangle (\x+.9,\td);
+\node[font=\small,anchor=west] at (3.65,{(\tc+\yd)/2}) {via};
+\foreach \y/\h/\n/\t in {\yli/\tli/li1/{fils dans une porte},\ya/\ta/met1/{rails, fils ; gauche-droite},\yb/\tb/met2/{fils ; avant-arrière},
+  \yc/\tc/met3/{fils ; gauche-droite},\yd/\td/met4/{alim., fils ; avant-arrière},\ye/\te/met5/{alimentation ; gauche-droite}}
+ { \node[anchor=west,font=\small\bfseries] at (\L+.1,{(\y+\h)/2}) {\n}; \node[anchor=east,font=\small] at (\L+2.55,{(\y+\h)/2}) {\txt{couche/\n} µm};
+   \node[anchor=west,font=\small,align=left,text width=4.6cm] at (\L+2.65,{(\y+\h)/2}) {\t}; }
+\node[anchor=west,font=\small,align=left] at (\L+.1,.3) {\textbf{poly}, en rouge : la grille du transistor};
+\node[anchor=west,font=\small,align=left] at (\L+.1,-.38) {\textbf{diffusion}, en gris : ses deux côtés};
+\end{tikzpicture}

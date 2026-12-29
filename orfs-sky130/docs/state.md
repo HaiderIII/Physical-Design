@@ -13,17 +13,19 @@ Last update: 2026-12-29
 - Track A, step 2: second `gcd` run, same settings, same result. See "Repeatability".
 - `gcd` with a 2.5 ns clock closes timing, variant `clk2p5`. See "Clock comparison".
 - Illustrated PDF of the notebook: `docs/cahier-pdf/cahier.pdf`, state of 2026-12-29.
-  `docs/cahier.md` stays the reference. Rebuild with `latexmk -pdf cahier.tex` there.
-  Style: base colours published by SBB CFF FFS, a free Helvetica clone, no logo. The
-  project has no link with SBB. Red is kept for the cover, for problems and for poly.
+  `docs/cahier.md` stays the reference. Rebuild and check: see `docs/setup.md`.
+  Figures are drawn from the run reports and the PDK, not typed by hand.
+  Colour rule: readability first (text contrast 7 or more). The style starts from the
+  base colours published by SBB CFF FFS, without logo. The project has no link with SBB.
+- `scripts/check_cahier.py` checks the PDF: formulas, PDK data, every number, contrast.
+  It cannot check sentences without numbers; it lists what a human must read.
 - Page to follow the flow and compare runs: `scripts/flow_page.py`, see `docs/setup.md`.
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
 
 ## In progress (who, what, branch)
-- Claude Opus 5.6: PDF notebook, more readable figures drawn from the run data, and a
-  script that checks every figure and formula (`main`). Tracks A and B are free.
+- Nothing. Tracks A and B are both free.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.

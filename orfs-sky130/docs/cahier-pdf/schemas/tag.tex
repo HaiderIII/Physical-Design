@@ -1,0 +1,10 @@
+\begin{tikzpicture}
+\node[bloc] (t) at (1.6,1) {tag \cmd{latest}};
+\node[bloc,draw=trait,text=gris] (a) at (6.6,1.75) {ancienne image};
+\node[bloc] (b) at (6.6,.25) {nouvelle image};
+\draw[->,dashed,draw=gris] (t)--node[above,sloped,font=\footnotesize,text=gris]{avant}(a);
+\draw[->,draw=probleme] (t)--node[below,sloped,font=\footnotesize,text=probleme]{maintenant}(b);
+\node[bloc] (d) at (11,1) {digest\\\cmd{sha256:5bfb…}};
+\node[bloc] (c) at (14.7,1) {une seule\\image};
+\draw[->,draw=bon] (d)--(c);
+\end{tikzpicture}

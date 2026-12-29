@@ -1,0 +1,31 @@
+% Temps du pire chemin de chaque run, en ns, lus dans 6_finish.rpt.
+\begin{tikzpicture}[x=4.75cm,y=1cm]
+\newcommand{\cheminsetup}[3]{% lettre, hauteur, titre
+\begin{scope}[yshift=#2]
+\node[anchor=west,font=\bfseries] at (0,2.2) {#3};
+\draw[->] (0,0)--(3.12,0); \node[anchor=north,font=\footnotesize] at (3.2,-.05) {temps (ns)};
+\foreach \x/\l in {0/0,.5/{0,5},1/1,1.5/{1,5},2/2,2.5/{2,5}} \draw ($(\x,0)+(0,.07)$)--($(\x,0)+(0,-.07)$) node[below,font=\footnotesize]{\l};
+\path[fill=horloge] (0,.35) rectangle (\val{#1/setup/lat},.95) node[midway,text=white,font=\footnotesize]{horloge};
+\path[fill=donnee!22,draw=donnee] (\val{#1/setup/lat},.35) rectangle (\val{#1/setup/q},.95) node[midway,font=\footnotesize]{registre};
+\path[fill=donneefond] (\val{#1/setup/q},.35) rectangle (\val{#1/setup/arrivee},.95);
+\path[fill=horloge!14,draw=horloge] (\val{#1/setup/limite},1.12) rectangle (\val{#1/setup/top},1.62) node[midway,font=\footnotesize]{setup};
+\draw[top] (\val{#1/setup/top},0)--(\val{#1/setup/top},1.62);
+\draw[dashed,line width=1.1pt] (\val{#1/setup/limite},0)--(\val{#1/setup/limite},1.75);
+\end{scope}}
+\cheminsetup{A}{37mm}{Horloge à 1,1 ns}
+\cheminsetup{B}{0mm}{Horloge à 2,5 ns}
+\begin{scope}[yshift=37mm]
+\node[text=white,font=\small] at (1.95,.65) {portes et fils};
+\node[anchor=east,font=\small] at (\val{A/setup/limite}-.01,1.4) {limite : \txt{A/setup/limite}};
+\draw[top] (\val{A/setup/top},1.62)--(\val{A/setup/top},2.25) node[above,text=horloge,font=\small]{top suivant : \txt{A/setup/top}};
+\draw[<->,draw=problemefond,line width=1.3pt] (\val{A/setup/limite},1.85)--(\val{A/setup/arrivee},1.85) node[pos=.62,above,text=probleme,font=\bfseries]{retard : \txt{A/setup/ecart} ns};
+\draw[signal] (\val{A/setup/arrivee},0)--(\val{A/setup/arrivee},2) node[anchor=north west,text=donneefond,font=\small,align=left]{arrivée :\\\txt{A/setup/arrivee}};
+\end{scope}
+\node[text=white,font=\small] at (1.6,.65) {portes et fils};
+\draw[top] (\val{B/setup/top},1.62)--(\val{B/setup/top},1.8) node[above,text=horloge,font=\small]{top suivant : \txt{B/setup/top}};
+\draw[signal] (\val{B/setup/arrivee},0)--(\val{B/setup/arrivee},1.1);
+\node[text=donneefond,font=\small,anchor=east] at (2.46,1.22) {arrivée : \txt{B/setup/arrivee}};
+\node[font=\small,anchor=east] at (2.49,1.66) {limite : \txt{B/setup/limite}};
+\node[anchor=east,font=\bfseries] at (2.05,2.2) {marge : \txt{B/setup/ecart} ns};
+\draw[->,line width=1pt] (2.05,2.2)--(2.495,1.9);
+\end{tikzpicture}

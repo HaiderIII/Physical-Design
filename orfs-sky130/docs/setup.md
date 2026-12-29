@@ -171,3 +171,18 @@ the macOS Gatekeeper check. The flow itself does not need the application.
 - <https://hub.docker.com/r/openroad/orfs/tags>
 - <https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/master/docs/user>
 - <https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/docs/user/Build.md>
+
+## Rebuild and check the PDF notebook
+Needs the runs `base` and `clk2p5`, Docker, `latexmk`, `pdftotext` and `mutool`.
+
+```bash
+scripts/cahier_mesures.py                              # figures' data, from runs and PDK
+(cd docs/cahier-pdf && latexmk -pdf cahier.tex)
+scripts/check_cahier.py --self-test                    # about 10 s
+```
+
+`check_cahier.py` reads the reports again with its own parser. It recomputes slack, fmax,
+utilization and power, compares the figures with LEF and GDS, and matches every number of
+the PDF with a source. A number that no rule reads is an error: add a rule in `claims()`.
+`--self-test` changes each number in turn and expects an error every time.
+Exit codes: 0 correct, 1 error found, 2 a source is missing.

@@ -1,0 +1,12 @@
+% Slack à la fin de chaque étape. Après le routage global, la mesure suivante est celle de l'étape finale.
+\begin{tikzpicture}
+\begin{axis}[lisible,width=\linewidth,height=5.8cm,ymin=-1.5,ymax=.35,enlarge x limits=.12,
+ xtick={0,...,4},xticklabels={Floorplan,Placement,Horloge,Routage global,Final},ylabel={Slack setup (ns)},
+ ytick={-1.5,-1,-.5,0},yticklabels={{−1,5},{−1,0},{−0,5},0},clip=false]
+\draw[draw=encre] (axis cs:-.48,0)--(axis cs:4.48,0);
+\edef\courbes{\noexpand\addplot[draw=problemefond,line width=1.6pt,mark=*,mark size=2.4pt,mark options={fill=problemefond}] coordinates {\val{A/slacks}};
+ \noexpand\addplot[draw=encre,line width=1.6pt,mark=square*,mark size=2.2pt,mark options={fill=encre}] coordinates {\val{B/slacks}};}\courbes
+\node[text=probleme,fill=white,inner sep=1pt,font=\bfseries,anchor=south] at (axis cs:2,-1.11) {horloge 1,1 ns : en retard};
+\node[font=\bfseries,anchor=south] at (axis cs:2,.07) {horloge 2,5 ns : à l'heure à la fin};
+\end{axis}
+\end{tikzpicture}

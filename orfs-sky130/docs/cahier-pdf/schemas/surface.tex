@@ -1,0 +1,12 @@
+\begin{tikzpicture}
+\begin{axis}[lisible,width=\linewidth,height=6.8cm,ybar=2pt,bar width=10mm,ymin=0,ymax=5000,enlarge x limits=.13,
+ xtick={0,...,4},xticklabels={Synthèse,Floorplan,Placement,Horloge,Routage},ylabel={Surface des portes (µm²)},
+ ytick={0,1000,...,5000},scaled y ticks=false,yticklabel style={/pgf/number format/.cd,fixed,1000 sep={\,}},
+ nodes near coords,nodes near coords style={font=\small,color=encre,/pgf/number format/.cd,fixed,1000 sep={}},
+ legend style={draw=none,fill=white,at={(0.01,1.02)},anchor=north west,font=\small},legend cell align=left,
+ legend image code/.code={\path[#1] (0cm,-0.09cm) rectangle (0.32cm,0.15cm);}]
+\edef\barres{\noexpand\addplot[fill=problemefond,draw=problemefond] coordinates {\val{A/aires}};
+ \noexpand\addplot[fill=encre,draw=encre] coordinates {\val{B/aires}};}\barres
+\legend{Horloge 1{,}1 ns,Horloge 2{,}5 ns}
+\end{axis}
+\end{tikzpicture}

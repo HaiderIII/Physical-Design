@@ -1,0 +1,11 @@
+% Registres par branche comptés dans la netlist finale, temps lus dans 6_finish.rpt (run à 1,1 ns).
+\begin{tikzpicture}[x=.96cm,y=-19.5cm,buf/.style={regular polygon,regular polygon sides=3,shape border rotate=180,draw=horloge,fill=horloge!14,line width=1pt,inner sep=0,minimum size=8mm}]
+\foreach \t/\l in {0/0,\val{A/arbre/tete}/\txt{A/arbre/tete},\val{A/setup/lat}/\txt{A/setup/lat}} { \draw[draw=grille] (-.1,\t)--(6.9,\t); \node[anchor=east,font=\footnotesize] at (-.15,\t) {\l}; }
+\node[anchor=south west,font=\footnotesize] at (-1.05,-.03) {temps (ns)};
+\draw[top] (3.4,0)--(3.4,\val{A/arbre/tete});
+\node[font=\footnotesize,anchor=west] at (3.5,.015) {entrée clk};
+\draw[top] (.7,\val{A/arbre/tete})--(6.1,\val{A/arbre/tete});
+\node[buf] at (3.4,.07) {};
+\foreach \i/\x in {0/.7,1/2.5,2/4.3,3/6.1} { \draw[top] (\x,\val{A/arbre/tete})--(\x,\val{A/setup/lat}); \node[buf] at (\x,.21) {};
+ \node[draw=encre,fill=white,font=\footnotesize,align=center,minimum width=15mm,inner sep=1mm,anchor=north] at (\x,\val{A/setup/lat}) {\txt{A/arbre/\i}\\registres}; }
+\end{tikzpicture}

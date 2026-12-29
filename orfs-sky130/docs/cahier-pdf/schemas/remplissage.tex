@@ -1,0 +1,7 @@
+\begin{tikzpicture}[x=.12cm,y=.85cm]
+\newcommand{\barre}[4]{\fill[clair] (0,#1) rectangle (100,#1+.75); \fill[#4] (0,#1) rectangle (\val{#2},#1+.75); \draw[draw=trait] (0,#1) rectangle (100,#1+.75);
+ \node[anchor=east,font=\small] at (-1,#1+.375) {#3}; \node[anchor=west,font=\bfseries] at (\val{#2}+.6,#1+.375) {\txt{#2} \%};}
+\barre{2.4}{A/util/synthese}{Après la synthèse}{trait}
+\barre{1.2}{B/util/final}{Final, 2,5 ns}{encre}
+\barre{0}{A/util/final}{Final, 1,1 ns}{problemefond}
+\end{tikzpicture}

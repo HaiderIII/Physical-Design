@@ -15,16 +15,19 @@
 \usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing,shapes.geometric,fit,backgrounds}
 \usepackage[hidelinks,pdftitle={Du Verilog à la puce},pdflang=fr]{hyperref}
 
-% Couleurs de base publiées par les CFF : https://digital.sbb.ch/en/foundation/colors/base-colors/
-% Le rouge sert à la couverture et à ce qui pose problème. Seule exception : la grille
-% (poly), rouge par convention dans les outils de layout, comme sur les images KLayout.
-\definecolor{encre}{HTML}{212121}    % Charcoal
-\definecolor{gris}{HTML}{686868}     % Granite
-\definecolor{trait}{HTML}{CDCDCD}    % Platinum
-\definecolor{clair}{HTML}{F6F6F6}    % Milk
-\definecolor{probleme}{HTML}{EB0000} % Red
-\definecolor{donnee}{HTML}{2D327D}   % Blue : le trajet des données
-\definecolor{horloge}{HTML}{767676}  % Metal : l'horloge
+% La règle : la meilleure lisibilité possible. scripts/check_cahier.py la mesure.
+% Un texte a un contraste d'au moins 7 avec son fond, un trait ou une surface d'au moins 3.
+% Les couleurs viennent de la palette publique des CFF (https://digital.sbb.ch), quand elles suffisent.
+\definecolor{encre}{HTML}{212121}         % texte et traits
+\definecolor{gris}{HTML}{444444}          % texte secondaire
+\definecolor{trait}{HTML}{8D8D8D}         % traits discrets
+\definecolor{grille}{HTML}{DCDCDC}        % grille des graphiques, décorative
+\definecolor{clair}{HTML}{F6F6F6}         % fond discret
+\definecolor{probleme}{HTML}{A20013}      % problème : texte
+\definecolor{problemefond}{HTML}{EB0000}  % problème : traits et surfaces
+\definecolor{donnee}{HTML}{0053EF}        % trajet des données : traits
+\definecolor{donneefond}{HTML}{06348B}    % trajet des données : texte et surfaces
+\definecolor{horloge}{HTML}{6F2282}       % horloge : texte, traits et surfaces
 \colorlet{bon}{encre}
 \color{encre}
 
@@ -56,6 +59,19 @@
 \tikzset{
   >={Stealth[length=2.2mm]}, every picture/.style={line width=.7pt,font=\small},
   bloc/.style={draw=encre,fill=white,align=center,inner sep=2.5mm},
-  note/.style={font=\footnotesize,text=gris,align=left},
-  bascule/.style={draw=encre,fill=white,minimum width=16mm,minimum height=20mm,align=center},
+  note/.style={font=\small,text=gris,align=left},
+  bascule/.style={draw=encre,fill=white,minimum width=18mm,minimum height=20mm,align=center},
+  signal/.style={draw=donnee,line width=1.3pt}, top/.style={draw=horloge,line width=1.3pt},
+  repere/.style={draw=trait,line width=.6pt},
 }
+% Données des schémas, extraites des runs et du PDK par scripts/cahier_mesures.py.
+\makeatletter
+\newcommand{\mesure}[3]{\@namedef{val@#1}{#2}\@namedef{txt@#1}{#3}}
+\newcommand{\val}[1]{\csname val@#1\endcsname}
+\newcommand{\txt}[1]{\ifcsname txt@#1\endcsname\csname txt@#1\endcsname\else\PackageError{cahier}{Mesure inconnue : #1}{}\fi}
+\newcommand{\forme}[2]{\edef\@chemin{\csname forme@#2\endcsname}\expandafter\path\expandafter[\expandafter#1\expandafter]\@chemin;}
+\makeatother
+\input{mesures}
+\input{inverseur-formes}
+\pgfplotsset{lisible/.style={axis lines*=left,axis line style={draw=encre},tick style={draw=none},ymajorgrids,
+  grid style={draw=grille},ylabel style={font=\small},xticklabel style={font=\small},yticklabel style={font=\small}}}

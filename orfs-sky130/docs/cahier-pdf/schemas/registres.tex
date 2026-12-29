@@ -1,0 +1,8 @@
+\begin{tikzpicture}
+\node[bascule] (a) at (0,0) {registre\\de départ};
+\node[draw=donnee,line width=1.1pt,fill=white,ellipse,minimum width=60mm,minimum height=17mm,align=center] (l) at (6.3,.2) {\txt{A/setup/portes} portes à la suite\\le chemin critique à 1,1 ns};
+\node[bascule] (b) at (12.8,0) {registre\\d'arrivée};
+\draw[->,signal] (a.east|-l)--(l); \draw[->,signal] (l)--(b.west|-l);
+\draw[top] (-2,-2)--(12.8,-2); \draw[->,top] (0,-2)--(a.south); \draw[->,top] (12.8,-2)--(b.south);
+\node[text=horloge,font=\bfseries,anchor=north west] at (-2,-2.05) {horloge}; \node[text=donneefond,font=\bfseries] at (6.3,1.45) {données};
+\end{tikzpicture}

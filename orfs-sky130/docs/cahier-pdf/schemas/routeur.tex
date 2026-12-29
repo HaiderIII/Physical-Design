@@ -1,0 +1,5 @@
+\begin{tikzpicture}[x=1cm,y=.017cm]
+\foreach \i in {0,...,3}{ \fill[problemefond] (3*\i,0) rectangle (3*\i+1.8,\val{A/routeur/\i}); \node[above,font=\bfseries] at (3*\i+.9,\val{A/routeur/\i}) {\txt{A/routeur/\i}}; }
+\draw (-.3,0)--(11.2,0);
+\foreach \i/\t in {0/passage 1,1/passage 2,2/passage 3,3/passage 4} \node[below,font=\small] at (3*\i+.9,0) {\t};
+\end{tikzpicture}

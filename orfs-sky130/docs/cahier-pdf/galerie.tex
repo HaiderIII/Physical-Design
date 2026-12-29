@@ -4,7 +4,7 @@
 \vue{horloge.png}{L'horloge.}{Elle entre en haut à gauche, passe par les buffers (contours jaunes), puis atteint les 35 registres.}
 
 \vspace{5mm}
-\vue{arbre-horloge.png}{L'arbre d'horloge.}{Un buffer de tête, quatre branches, puis les registres en rouge. Ils reçoivent tous le top vers 0,29 ns.}\hfill
+\begin{minipage}[t]{.48\linewidth}\raggedright\input{schemas/arbre}\par\vspace{1.5mm}{\small\textbf{L'arbre d'horloge.} Un buffer de tête, quatre branches, 35 registres. Tous reçoivent le top vers 0,29 ns.\par}\end{minipage}\hfill
 \vue{congestion.png}{La place prise par les fils.}{Plus c'est rouge, plus les pistes sont occupées. C'est là que le routeur a le moins de liberté.}
 \newpage
 \vue{tension.png}{La masse.}{Le courant fait un peu monter sa tension. Le pire point, en rouge foncé, est à 0,6 mV, très peu face à 1,8 V.}\hfill

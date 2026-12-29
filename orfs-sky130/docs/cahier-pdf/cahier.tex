@@ -58,20 +58,7 @@ Erreurs de dessin (DRC) & 0 & 0\\\bottomrule
 Rien du flow n'est installé sur l'ordinateur. Tous les outils sont dans une \textbf{image Docker} : un modèle figé, comme une boîte à outils sous scellés. Quand on lance un calcul, Docker en crée une copie de travail, le \textbf{conteneur}, puis la jette à la fin. Seul le dossier \cmd{runs/} est partagé, et c'est là que restent les résultats.
 
 \begin{figure}[H]
-\begin{tikzpicture}
-\draw[draw=trait,fill=clair] (0,0) rectangle (16,6.5);
-\node[anchor=north west,font=\small\bfseries] at (.2,6.35) {Ordinateur portable (Ubuntu)};
-\node[bloc] (cmd) at (2.3,4.3) {commande\\\cmd{docker}\\[1mm]{\footnotesize\color{gris}lancée sans sudo}};
-\node[bloc] (dem) at (7,4.3) {démon Docker\\\cmd{dockerd}\\[1mm]{\footnotesize\color{probleme}tourne en root}};
-\draw[->] (cmd)--node[above,font=\footnotesize]{demande}node[below,font=\footnotesize,text=gris]{socket}(dem);
-\draw[draw=encre,fill=white] (10.1,2.2) rectangle (15.7,5.6);
-\node[anchor=north west,font=\small\bfseries] at (10.2,5.5) {Conteneur};
-\node[align=left,anchor=north west] at (10.2,4.95) {Yosys : synthèse\\OpenROAD : placement, routage\\KLayout : GDS et DRC\\PDK sky130 : la technologie};
-\draw[->] (dem)--node[above,font=\footnotesize]{crée}(10.1,4.3);
-\node[bloc,minimum width=5.6cm] (runs) at (12.9,.9) {dossier \cmd{runs/} : résultats};
-\draw[<->] (12.9,2.2)--node[right,font=\footnotesize]{partagé}(runs);
-\node[note,anchor=west,text width=8.6cm] at (.3,1.1) {Le conteneur est jeté après chaque run.\\Il ne voit que \cmd{runs/}, pas le reste du disque.};
-\end{tikzpicture}
+\input{schemas/docker}
 \caption{La commande \cmd{docker} ne fait que demander. C'est le démon, lancé en root, qui crée le conteneur.}
 \end{figure}
 
@@ -80,16 +67,7 @@ On peut lancer \cmd{docker} sans \cmd{sudo} parce que l'utilisateur est dans le 
 
 \subsection{Tag ou digest ?}
 \begin{figure}[H]
-\begin{tikzpicture}
-\node[bloc] (t) at (1.6,1) {tag \cmd{latest}};
-\node[bloc,draw=trait,text=gris] (a) at (6.6,1.75) {ancienne image};
-\node[bloc] (b) at (6.6,.25) {nouvelle image};
-\draw[->,dashed,draw=gris] (t)--node[above,sloped,font=\footnotesize,text=gris]{avant}(a);
-\draw[->,draw=probleme] (t)--node[below,sloped,font=\footnotesize,text=probleme]{maintenant}(b);
-\node[bloc] (d) at (11,1) {digest\\\cmd{sha256:5bfb…}};
-\node[bloc] (c) at (14.7,1) {une seule\\image};
-\draw[->,draw=bon] (d)--(c);
-\end{tikzpicture}
+\input{schemas/tag}
 \caption{Le tag est une étiquette qu'on peut recoller ailleurs. Le digest est l'empreinte du contenu.}
 \end{figure}
 On l'a vu en vrai : \cmd{hello-world:latest} a changé d'image pendant l'installation. Le script du projet désigne donc l'image du flow par son digest.
@@ -101,23 +79,7 @@ On l'a vu en vrai : \cmd{hello-world:latest} a changé d'image pendant l'install
 ORFS enchaîne les outils. Chaque étape lit le fichier de la précédente et écrit le sien, avec un numéro au début du nom. C'est utile en cas de problème : le numéro dit où regarder.
 
 \begin{figure}[H]
-\begin{tikzpicture}[y=1.42cm,et/.style={anchor=west,font=\bfseries},du/.style={anchor=east,font=\small},
-  ex/.style={anchor=west,text width=70mm,align=left,font=\small},fi/.style={anchor=west,font=\footnotesize\ttfamily,text=gris},
-  arret/.style={circle,draw=encre,fill=white,line width=1.6pt,inner sep=0,minimum size=3.6mm}]
-\node[du,text=gris] at (-.45,.75) {Durée}; \node[et,font=\small,text=gris] at (.4,.75) {Étape};
-\node[ex,text=gris] at (4.15,.75) {Ce qui se passe}; \node[fi,font=\small] at (11.75,.75) {Fichier principal};
-\draw[line width=2.4pt] (0,0)--(0,-7);
-\foreach \i/\d/\n/\e/\f in {
-0//Verilog/{Le circuit écrit comme un programme : « si a est plus grand que b, soustraire ».}/gcd.v,
-1/3 s/1. Synthèse/{Le code devient une liste de portes sky130 et de leurs connexions : la netlist.}/1\_synth.odb,
-2/2 s/2. Floorplan/{On fixe la taille, les rangées et la grille d'alimentation.}/2\_floorplan.odb,
-3/5 s/3. Placement/{Chaque porte trouve sa place sur une rangée.}/3\_place.odb,
-4/7 s/4. Horloge (CTS)/{Un arbre de buffers amène l'horloge à tous les registres.}/4\_cts.odb,
-5/23 s/5. Routage/{Les vrais fils et vias relient les portes. C'est l'étape la plus longue.}/5\_route.odb,
-6/4 s/6. Finition/{Remplissage des vides, mesure des fils, puis dessin complet.}/6\_final.gds,
-7/5 s/Contrôles/{Règles de dessin (DRC) et temps : c'est ici qu'on décide si la puce est bonne.}/6\_drc\_count.rpt}
-{ \node[arret] at (0,-\i) {}; \node[du] at (-.45,-\i) {\d}; \node[et] at (.4,-\i) {\n}; \node[ex] at (4.15,-\i) {\e}; \node[fi] at (11.75,-\i) {\f}; }
-\end{tikzpicture}
+\input{schemas/flow}
 \caption{Le flow complet de \cmd{gcd}, avec les durées du run à 1,1 ns. Le routage prend près de la moitié du temps.}
 \end{figure}
 
@@ -149,19 +111,8 @@ Au floorplan, l'outil ne connaît pas encore les fils : il les ignore ou les est
 Les fils ne se croisent pas sans se toucher sur une seule couche. On en empile donc plusieurs, qui vont surtout dans un sens, puis dans l'autre. Un \textbf{via} relie deux couches voisines.
 
 \begin{figure}[H]
-\begin{tikzpicture}[x=1cm,y=1cm]
-\def\W{8.4}
-\fill[clair] (0,-.7) rectangle (\W,0); \node[font=\footnotesize] at (1.6,-.35) {silicium : transistors};
-\fill[probleme] (4.0,0) rectangle (4.25,.35);
-\foreach \y/\h/\c in {.55/.22/donnee,1.15/.25/encre,1.8/.25/encre,2.5/.38/encre,3.35/.38/encre,4.25/.5/encre}
- \fill[\c] (.5,\y) rectangle (\W-.5,\y+\h);
-\foreach \a/\b in {.35/.55,.77/1.15,1.4/1.8,2.05/2.5,2.88/3.35,3.73/4.25} \fill[gris] (6.3,\a) rectangle (6.55,\b);
-\fill[gris] (6.3,0) rectangle (6.55,.35);
-\foreach \y/\t in {.17/{\textbf{poly} : la grille des transistors},.72/{\textbf{li1} : connexions dans la porte},1.3/{\textbf{met1} : horizontal, rails et fils},1.93/{\textbf{met2} : vertical, fils},2.7/{\textbf{met3} : horizontal, fils},3.55/{\textbf{met4} : vertical, alimentation et fils},4.5/{\textbf{met5} : horizontal, alimentation}}
- \node[anchor=west,font=\small] at (\W+.3,\y) {\t};
-\node[font=\footnotesize,text=gris,anchor=west] at (6.6,2.27) {via};
-\end{tikzpicture}
-\caption{Coupe schématique, pas à l'échelle. Les couches du haut sont plus épaisses : elles transportent mieux le courant.}
+\input{schemas/couches}
+\caption{Une tranche de puce, vue de côté. Les épaisseurs sont à l'échelle, pas les écarts. En haut, les couches sont plus épaisses et conduisent mieux.}
 \end{figure}
 \newpage
 
@@ -169,7 +120,7 @@ Les fils ne se croisent pas sans se toucher sur une seule couche. On en empile d
 Voici un inverseur sky130, \cmd{inv\_1}, dessiné avec les vraies coordonnées du PDK. Il y en a un exemplaire dans la puce à 1,1 ns. Sa sortie Y vaut toujours l'inverse de son entrée A.
 
 \begin{figure}[H]
-\input{inverseur}
+\input{schemas/inverseur}
 \caption{À gauche, tout ce que le routeur a besoin de savoir. À droite, ce que l'usine grave. La porte mesure 1,38 × 2,72 µm.}
 \end{figure}
 
@@ -194,21 +145,13 @@ Pour la regarder & OpenROAD & KLayout\\\bottomrule
 Un \textbf{registre} garde une valeur et ne la change qu'au top d'horloge. Entre deux registres, le signal traverse des portes, et chacune prend un peu de temps. Il doit arriver au registre suivant \emph{avant} le prochain top.
 
 \begin{figure}[H]
-\begin{tikzpicture}
-\node[bascule] (a) at (0,0) {registre\\de départ};
-\node[draw=donnee,fill=white,ellipse,minimum width=56mm,minimum height=17mm,align=center] (l) at (6.3,.2) {10 portes à la suite\\{\footnotesize\color{gris}le chemin critique à 1,1 ns}};
-\node[bascule] (b) at (12.8,0) {registre\\d'arrivée};
-\draw[->,draw=donnee,line width=1.1pt] (a.east|-l)--(l); \draw[->,draw=donnee,line width=1.1pt] (l)--(b.west|-l);
-\draw[draw=horloge,line width=1.1pt] (-2,-2)--(12.8,-2);
-\draw[->,draw=horloge,line width=1.1pt] (0,-2)--(a.south); \draw[->,draw=horloge,line width=1.1pt] (12.8,-2)--(b.south);
-\node[text=horloge,anchor=north west] at (-2,-2.05) {horloge}; \node[text=donnee] at (6.3,1.45) {données};
-\end{tikzpicture}
+\input{schemas/registres}
 \caption{Le \textbf{chemin critique} est le plus lent de tous. C'est lui qui fixe la vitesse de la puce.}
 \end{figure}
 
 \subsection{Setup : la donnée arrive-t-elle à temps ?}
 \begin{figure}[H]
-\input{chronogramme}
+\input{schemas/setup}
 \caption{Le pire chemin de chaque run, à la même échelle. Le \textbf{slack} est la marge entre l'arrivée et la limite. Il est négatif quand la donnée est en retard.}
 \end{figure}
 
@@ -218,20 +161,13 @@ La limite n'est pas exactement la période. Il faut ajouter le temps que met l'h
 \newpage
 
 \subsection{Hold : la donnée reste-t-elle assez longtemps ?}
-Le hold est le problème inverse. Juste après le top, le registre d'arrivée a encore besoin de l'\emph{ancienne} valeur pendant un court instant. Si la nouvelle arrive trop vite, elle l'écrase.
+Le hold est le problème inverse. Autour du top, le registre d'arrivée a encore besoin de l'\emph{ancienne} valeur. Si la nouvelle arrive trop vite, elle l'écrase.
 
 \begin{figure}[H]
-\begin{tikzpicture}[x=14cm,y=1cm]
-\draw[->] (0,0)--(1.05,0) node[below,font=\footnotesize]{ns};
-\foreach \x/\l in {0/0,.2/{0,2},.4/{0,4},.6/{0,6},.8/{0,8},1/1} \draw (\x,.07)--(\x,-.07) node[below,font=\footnotesize]{\l};
-\fill[probleme!18] (0,.3) rectangle (.26,1.1); \node[font=\footnotesize,align=center] at (.13,.7) {trop tôt :\\zone interdite};
-\draw[draw=horloge,line width=1.2pt] (.29,0)--(.29,1.75) node[above,text=horloge,font=\footnotesize]{top au registre};
-\draw[draw=probleme,dashed] (.26,.1)--(.26,1.3);
-\draw[->,draw=donnee,line width=1.2pt] (.69,1.75)--(.69,.05); \node[above,text=donnee,font=\footnotesize] at (.69,1.75) {la nouvelle donnée arrive};
-\draw[<->,draw=bon,line width=1.1pt] (.26,.7)--(.69,.7) node[pos=.6,above,text=bon,font=\small\bfseries]{marge : +0,43 ns};
-\end{tikzpicture}
+\input{schemas/hold}
 \caption{Le pire cas de hold du run à 1,1 ns. La donnée arrive bien après la zone interdite.}
 \end{figure}
+Ici, la limite tombe un peu \emph{avant} le top. Le temps de hold de ce registre est négatif, −0,03 ns, donc la limite est à 0,29 − 0,03 = 0,26 ns. C'est courant : le signal d'horloge met lui aussi un peu de temps à agir dans le registre.
 
 \textbf{Setup et hold ne se corrigent pas de la même façon.} Le setup compare la donnée au top \emph{suivant} : ralentir l'horloge donne plus de temps. Entre deux registres, le hold compare tout au \emph{même} top : ralentir l'horloge n'y change rien. Une puce avec un problème de setup marche encore, plus lentement. Avec un problème de hold entre deux registres, elle ne marche à aucune vitesse.
 
@@ -250,8 +186,8 @@ fmax & la même chose en fréquence & 426 MHz\\\bottomrule
 Le WNS dit si c'est grave, le TNS dit si c'est étendu. Avec 61 retards, corriger un seul chemin n'aurait servi à rien.
 
 \begin{figure}[H]
-\begin{minipage}{.44\linewidth}\includegraphics[width=\linewidth]{img/chemin-critique.png}\end{minipage}\hfill
-\begin{minipage}{.51\linewidth}\small\raggedright
+\begin{minipage}{.31\linewidth}\includegraphics[width=\linewidth]{img/chemin-critique.png}\end{minipage}\hfill
+\begin{minipage}{.64\linewidth}\small\raggedright
 \textbf{Le chemin critique sur la puce}\par\vspace{2mm}
 \textbf{Rouge :} le signal, de porte en porte.\par
 \textbf{Magenta :} les portes et registres du chemin.\par
@@ -269,35 +205,14 @@ Il part à gauche de \cmd{b\_reg[0]} et finit à droite dans \cmd{a\_reg[15]}.
 On a changé \textbf{une seule chose}, la période d'horloge, de 1,1 à 2,5 ns. Seuls les délais d'entrée et de sortie suivent, car ils valent 20~\% de la période. C'est ce qui permet d'attribuer les écarts à ce réglage.
 
 \begin{figure}[H]
-\begin{tikzpicture}
-\begin{axis}[width=\linewidth,height=6.6cm,ybar,bar width=9mm,ymin=0,ymax=5000,enlarge x limits=.12,
- symbolic x coords={Synthèse,Floorplan,Placement,Horloge,Routage},xtick=data,axis lines*=left,axis line style={draw=trait},
- tick style={draw=none},ymajorgrids,grid style={draw=trait!60},ylabel={Surface des portes (µm²)},ylabel style={font=\footnotesize},
- ytick={0,1000,...,5000},yticklabel style={font=\footnotesize,/pgf/number format/.cd,fixed,1000 sep={\,}},
- nodes near coords,nodes near coords style={font=\footnotesize,color=encre,/pgf/number format/.cd,fixed,1000 sep={}},
- legend style={draw=none,at={(0.01,.99)},anchor=north west,font=\footnotesize},legend image code/.code={\fill[#1] (0cm,-0.08cm) rectangle (0.3cm,0.14cm);}]
-\addplot[fill=probleme,draw=none] coordinates {(Synthèse,2313)(Floorplan,2811)(Placement,3834)(Horloge,4179)(Routage,4254)};
-\addplot[fill=bon,draw=none] coordinates {(Synthèse,2313)(Floorplan,2654)(Placement,3308)(Horloge,3462)(Routage,3597)};
-\legend{Horloge 1{,}1 ns,Horloge 2{,}5 ns}
-\end{axis}
-\end{tikzpicture}
+\input{schemas/surface}
 \caption{Les deux runs sont identiques à la synthèse. L'écart apparaît ensuite, quand l'outil essaie de rattraper le retard.}
 \end{figure}
 
 Pour gagner du temps, l'outil ajoute des buffers et remplace des portes par de plus grosses, plus rapides. À 1,1 ns, il a mis 164 buffers de réparation, contre 104 à 2,5 ns, et il a quand même échoué.
 
 \begin{figure}[H]
-\begin{tikzpicture}
-\begin{axis}[width=\linewidth,height=5.6cm,ymin=-1.5,ymax=.35,symbolic x coords={Floorplan,Placement,Horloge,Routage global,Final},xtick=data,
- enlarge x limits=.12,axis lines*=left,axis line style={draw=trait},tick style={draw=none},ymajorgrids,grid style={draw=trait!60},
- ylabel={Slack setup (ns)},ylabel style={font=\footnotesize},ytick={-1.5,-1,-.5,0},yticklabels={{−1,5},{−1,0},{−0,5},0},yticklabel style={font=\footnotesize}]
-\draw[draw=encre] (rel axis cs:0,.8108)--(rel axis cs:1,.8108);
-\addplot[draw=probleme,line width=1.3pt,mark=*,mark options={fill=probleme}] coordinates {(Floorplan,-1.107)(Placement,-1.201)(Horloge,-1.233)(Routage global,-1.256)(Final,-1.245)};
-\addplot[draw=bon,line width=1.3pt,mark=*,mark options={fill=bon}] coordinates {(Floorplan,.066)(Placement,-.051)(Horloge,.008)(Routage global,.005)(Final,.034)};
-\node[text=probleme,font=\footnotesize\bfseries,anchor=south] at (axis cs:Horloge,-1.17) {horloge 1,1 ns};
-\node[text=bon,font=\footnotesize\bfseries,anchor=south] at (axis cs:Horloge,.08) {horloge 2,5 ns};
-\end{axis}
-\end{tikzpicture}
+\input{schemas/slack}
 \caption{Au-dessus de zéro, le timing est tenu. À 1,1 ns, le retard est là dès le début et ne se rattrape jamais.}
 \end{figure}
 \newpage
@@ -311,12 +226,7 @@ Pour gagner du temps, l'outil ajoute des buffers et remplace des portes par de p
 
 \subsection{Pourquoi on demande 38 \% et on obtient 72 \%}
 \begin{figure}[H]
-\begin{tikzpicture}[x=.125cm,y=.85cm]
-\foreach \y/\a/\t/\c in {2.4/39.3/{Après la synthèse}/gris!50,1.2/61.1/{Final, 2,5 ns}/bon,0/72.3/{Final, 1,1 ns}/probleme}{
- \fill[clair] (0,\y) rectangle (100,\y+.75); \fill[\c] (0,\y) rectangle (\a,\y+.75); \draw[draw=trait] (0,\y) rectangle (100,\y+.75);
- \node[anchor=east,align=right,font=\small] at (-1,\y+.375) {\t};}
-\node[anchor=west,font=\small\bfseries] at (40,2.775) {39 \%}; \node[anchor=west,font=\small\bfseries] at (62,1.575) {61 \%}; \node[anchor=west,font=\small\bfseries] at (73,.375) {72 \%};
-\end{tikzpicture}
+\input{schemas/remplissage}
 \caption{Part du cœur occupée par les portes. La cible de 38 \% s'applique à la sortie de synthèse. Les portes ajoutées ensuite entrent dans un cœur qui ne grandit pas.}
 \end{figure}
 
@@ -327,22 +237,13 @@ Pour gagner du temps, l'outil ajoute des buffers et remplace des portes par de p
 Un script qui finit avec le code 0 dit seulement que les programmes sont allés au bout. Pour juger la puce, il faut franchir plusieurs portes de contrôle.
 
 \begin{figure}[H]
-\begin{tikzpicture}[q/.style={bloc,minimum width=58mm,minimum height=10mm,inner sep=1.5mm},r/.style={font=\small\bfseries,align=center}]
-\node[font=\small\bfseries] at (8,1.1) {1,1 ns}; \node[font=\small\bfseries] at (11,1.1) {2,5 ns};
-\foreach \i/\q/\a/\ca/\b/\cb in {0/{Le script finit-il sans erreur ?}/oui/bon/oui/bon,1/{Le fichier GDS existe-t-il ?}/oui/bon/oui/bon,2/{Le dessin respecte-t-il les règles\\de l'usine (DRC) ?}/0 erreur/bon/0 erreur/bon,3/{Les données arrivent-elles à temps\\(setup et hold) ?}/{non, −1,24 ns}/probleme/{oui, +0,03 ns}/bon,4/{Le dessin correspond-il à la netlist\\(LVS) ?}/pas lancé/gris/pas lancé/gris}
-{ \node[q] (q\i) at (3,-1.42*\i) {\q}; \node[r,text=\ca] at (8,-1.42*\i) {\a}; \node[r,text=\cb] at (11,-1.42*\i) {\b}; }
-\foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,3} \draw[->] (q\i)--(q\j);
-\end{tikzpicture}
+\input{schemas/controles}
 \caption{Les contrôles, dans l'ordre. À 1,1 ns, tout semblait bon jusqu'au timing. Le LVS reste à faire pour les deux.}
 \end{figure}
 
 \subsection{Le routeur se corrige tout seul}
 \begin{figure}[H]
-\begin{tikzpicture}[x=1cm,y=.015cm]
-\foreach \x/\v in {0/122,3/38,6/30,9/0}{ \fill[probleme] (\x,0) rectangle (\x+1.8,\v); \node[above,font=\small\bfseries] at (\x+.9,\v) {\v}; }
-\draw[draw=trait] (-.3,0)--(11.2,0);
-\foreach \x/\t in {0/{1\textsuperscript{er} passage},3/{2\textsuperscript{e}},6/{3\textsuperscript{e}},9/{4\textsuperscript{e}}} \node[below,font=\footnotesize] at (\x+.9,0) {\t};
-\end{tikzpicture}
+\input{schemas/routeur}
 \caption{Violations restantes après chaque passage du routeur, run à 1,1 ns. Il efface et refait les fils en faute.}
 \end{figure}
 
@@ -395,6 +296,7 @@ Règle du cahier : on n'efface jamais une erreur, on la raye. Ce sont elles qui 
 \err{metadata.json suffit pour juger un run.}{Il contient le DRC du routeur, pas celui de KLayout.}
 \err{Le premier passage du routeur finit à 117 violations.}{122 : le log affiche 117 pendant le passage, puis le total.}
 \err{La période ne change jamais le hold.}{Vrai entre deux registres. Faux depuis une entrée, dont le délai vaut ici 20 \% de la période.}
+\err{La donnée doit toujours rester stable après le top.}{Pas ici : le temps de hold de ce registre est négatif, la limite tombe juste avant.}
 \err{Qu'une horloge lente réduise la surface est supposé.}{Vérifié pour gcd, entre 1,1 et 2,5 ns.}
 \err{Une horloge lente donne un circuit aussi rapide.}{fmax baisse : l'outil arrête ses efforts dès que c'est tenu.}
 \bottomrule
@@ -445,6 +347,7 @@ Essaie de répondre avec tes mots avant de regarder les réponses, page~\pageref
 \mot{WNS / TNS}{le pire slack négatif / la somme des slacks négatifs}
 \mot{Chemin critique}{le chemin dont le slack est le plus mauvais}
 \mot{Période minimale, fmax}{l'horloge la plus rapide que le circuit tient}
+\mot{Temps de hold}{la durée pendant laquelle l'ancienne valeur doit rester ; il peut être négatif}
 \mot{Skew}{l'écart entre les arrivées de l'horloge à deux registres}
 \end{tabularx}
 \subsection{Les fichiers}
@@ -480,7 +383,8 @@ Essaie de répondre avec tes mots avant de regarder les réponses, page~\pageref
 \cmd{scripts/view\_gui.sh gcd final} & ouvrir la puce dans OpenROAD\\\addlinespace
 \cmd{scripts/view\_gui.sh -{}-gates gcd final clk2p5} & portes, broches et noms, run à 2,5 ns\\\addlinespace
 \cmd{scripts/view\_gui.sh -{}-web gcd} & vue dans le navigateur\\\addlinespace
-\cmd{scripts/flow\_page.py -{}-watch -{}-open} & suivre un run et comparer les runs\\\bottomrule
+\cmd{scripts/flow\_page.py -{}-watch -{}-open} & suivre un run et comparer les runs\\\addlinespace
+\cmd{scripts/check\_cahier.py} & vérifier les chiffres et les schémas de ce PDF\\\bottomrule
 \end{tabularx}\end{center}
 
 \subsection{Où lire les résultats}

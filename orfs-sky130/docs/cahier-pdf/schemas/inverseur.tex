@@ -1,0 +1,31 @@
+% Formes lues dans le GDS du PDK (inverseur-formes.tex). Les masques de dopage ne sont pas dessinés.
+\begin{tikzpicture}[x=2.75cm,y=2.75cm,line width=.5pt,
+  caisson/.style={fill=vertcff!12,draw=vertcff,dashed,line width=.6pt},diffusion/.style={fill=vertcff!38,draw=vertcff},
+  grillepoly/.style={fill=problemefond},local/.style={pattern=north east lines,pattern color=donneefond,draw=donneefond,line width=1pt},
+  rail/.style={fill=grille,draw=trait},contact/.style={fill=encre},etiquette/.style={font=\small,align=left}]
+\definecolor{vertcff}{HTML}{008233}
+% Vue abstraite (LEF) : contour, broches, zones interdites
+\begin{scope}
+\node[font=\small\bfseries] at (.69,3.2) {Vue abstraite (LEF)};
+\path[rail] (0,-.24) rectangle (1.38,.24) (0,2.48) rectangle (1.38,2.96);
+\path[draw=trait,pattern=crosshatch,pattern color=trait] (.32,.24) rectangle (.55,.905) (.34,1.495) rectangle (.55,2.48);
+\fill[donneefond] (.32,1.075) rectangle (.65,1.315) (.72,.255) rectangle (1.05,.885) (.72,1.485) rectangle (1.05,2.465) (.82,.885) rectangle (1.05,1.485);
+\draw[dashed,line width=.8pt] (0,0) rectangle (1.38,2.72);
+\node[text=white,font=\bfseries] at (.485,1.195) {A}; \node[text=white,font=\bfseries] at (.935,1.195) {Y};
+\node[font=\small] at (.69,2.84) {VPWR}; \node[font=\small] at (.69,-.12) {VGND};
+\draw (.42,.55)--(-.1,.55) node[left,etiquette,align=right]{zone\\interdite};
+\draw (.36,1.195)--(-.1,1.195) node[left,etiquette,align=right]{broche\\d'entrée};
+\end{scope}
+% Vue complète (GDS)
+\begin{scope}[xshift=5.75cm]
+\node[font=\small\bfseries] at (.69,3.2) {Vue complète (GDS)};
+\forme{rail}{met1}\forme{caisson}{nwell}\forme{diffusion}{diff}\forme{grillepoly}{poly}\forme{local}{li1}\forme{contact}{licon}
+\begin{scope}[every node/.style={right,etiquette}]
+\draw (.7,2.3)--(1.75,2.3) node{\textbf{transistor PMOS},\\dans le caisson N\\(tirets verts)};
+\draw (.7,.6)--(1.75,.6) node{\textbf{transistor NMOS}};
+\draw (.68,1.4)--(1.75,1.62) node{\textbf{poly}, en rouge : la grille};
+\draw (.98,1.2)--(1.75,1.2) node{\textbf{li1}, hachures bleues :\\connexion locale};
+\draw (.99,.27)--(1.75,.2) node{\textbf{diffusion}, en vert};
+\draw (.46,.4)--(-.14,.4) node[left,align=right]{contact};
+\end{scope}\end{scope}
+\end{tikzpicture}

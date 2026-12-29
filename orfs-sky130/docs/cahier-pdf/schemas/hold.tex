@@ -1,0 +1,12 @@
+% Pire chemin de hold du run à 1,1 ns, lu dans 6_finish.rpt.
+\begin{tikzpicture}[x=14cm,y=1cm]
+\path[fill=problemefond!14] (0,0) rectangle (\val{A/hold/limite},1.35);
+\node[font=\small,align=center] at ({\val{A/hold/limite}/2},.7) {trop tôt :\\zone interdite};
+\draw[->] (0,0)--(1.04,0); \node[anchor=north east,font=\footnotesize] at (1.06,-.05) {temps (ns)};
+\foreach \x/\l in {0/0,.2/{0,2},.4/{0,4},.6/{0,6},.8/{0,8}} \draw (\x,.07)--(\x,-.07) node[below,font=\footnotesize]{\l};
+\draw[draw=problemefond,dashed,line width=1.3pt] (\val{A/hold/limite},0)--(\val{A/hold/limite},1.75) node[above left,text=probleme,font=\small,inner xsep=0]{limite : \txt{A/hold/limite}};
+\draw[top] (\val{A/hold/top},0)--(\val{A/hold/top},1.75) node[above right,text=horloge,font=\small,inner xsep=0]{top au registre : \txt{A/hold/top}};
+\draw[->,signal] (\val{A/hold/arrivee},1.75)--(\val{A/hold/arrivee},.04);
+\node[above right,inner xsep=0,text=donneefond,font=\small] at (\val{A/hold/arrivee},1.75) {la nouvelle donnée arrive : \txt{A/hold/arrivee}};
+\draw[<->,line width=1.1pt] (\val{A/hold/limite},.55)--(\val{A/hold/arrivee},.55) node[pos=.56,above,font=\bfseries]{marge : \txt{A/hold/slack} ns};
+\end{tikzpicture}

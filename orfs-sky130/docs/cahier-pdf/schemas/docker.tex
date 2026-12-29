@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\draw[draw=trait,fill=clair] (0,0) rectangle (16,6.5);
+\node[anchor=north west,font=\small\bfseries] at (.2,6.35) {Ordinateur portable (Ubuntu)};
+\node[bloc] (cmd) at (2.3,4.3) {commande\\\cmd{docker}\\[1mm]{\footnotesize\color{gris}lancée sans sudo}};
+\node[bloc] (dem) at (7,4.3) {démon Docker\\\cmd{dockerd}\\[1mm]{\footnotesize\color{probleme}tourne en root}};
+\draw[->] (cmd)--node[above,font=\footnotesize]{demande}node[below,font=\footnotesize,text=gris]{socket}(dem);
+\draw[draw=encre,fill=white] (10.1,2.2) rectangle (15.7,5.6);
+\node[anchor=north west,font=\small\bfseries] at (10.2,5.5) {Conteneur};
+\node[align=left,anchor=north west] at (10.2,4.95) {Yosys : synthèse\\OpenROAD : placement, routage\\KLayout : GDS et DRC\\PDK sky130 : la technologie};
+\draw[->] (dem)--node[above,font=\footnotesize]{crée}(10.1,4.3);
+\node[bloc,minimum width=5.6cm] (runs) at (12.9,.9) {dossier \cmd{runs/} : résultats};
+\draw[<->] (12.9,2.2)--node[right,font=\footnotesize]{partagé}(runs);
+\node[note,anchor=west,text width=8.6cm] at (.3,1.1) {Le conteneur est jeté après chaque run.\\Il ne voit que \cmd{runs/}, pas le reste du disque.};
+\end{tikzpicture}

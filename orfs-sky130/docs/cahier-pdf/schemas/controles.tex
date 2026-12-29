@@ -1,0 +1,6 @@
+\begin{tikzpicture}[q/.style={bloc,minimum width=58mm,minimum height=10mm,inner sep=1.5mm},r/.style={font=\small\bfseries,align=center}]
+\node[font=\small\bfseries] at (8,1.1) {1,1 ns}; \node[font=\small\bfseries] at (11,1.1) {2,5 ns};
+\foreach \i/\q/\a/\ca/\b/\cb in {0/{Le script finit-il sans erreur ?}/oui/bon/oui/bon,1/{Le fichier GDS existe-t-il ?}/oui/bon/oui/bon,2/{Le dessin respecte-t-il les règles\\de l'usine (DRC) ?}/0 erreur/bon/0 erreur/bon,3/{Les données arrivent-elles à temps\\(setup et hold) ?}/{non, −1,24 ns}/probleme/{oui, +0,03 ns}/bon,4/{Le dessin correspond-il à la netlist\\(LVS) ?}/pas lancé/gris/pas lancé/gris}
+{ \node[q] (q\i) at (3,-1.42*\i) {\q}; \node[r,text=\ca] at (8,-1.42*\i) {\a}; \node[r,text=\cb] at (11,-1.42*\i) {\b}; }
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,3} \draw[->] (q\i)--(q\j);
+\end{tikzpicture}

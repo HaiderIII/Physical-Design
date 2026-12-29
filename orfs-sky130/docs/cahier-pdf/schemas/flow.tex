@@ -1,0 +1,19 @@
+% Durées : somme des sous-étapes de chaque étape, run à 1,1 ns.
+\begin{tikzpicture}[y=1.42cm,et/.style={anchor=west,font=\bfseries},du/.style={anchor=east,font=\small},
+  ex/.style={anchor=west,text width=69mm,align=left,font=\small},fi/.style={anchor=west,font=\small\ttfamily},
+  arret/.style={circle,draw=encre,fill=white,line width=1.6pt,inner sep=0,minimum size=3.6mm}]
+\node[du,text=gris] at (-.45,.75) {Durée}; \node[et,font=\small,text=gris] at (.4,.75) {Étape};
+\node[ex,text=gris] at (4.15,.75) {Ce qui se passe}; \node[fi,font=\small,text=gris] at (11.5,.75) {Fichier principal};
+\draw[line width=2.4pt] (0,0)--(0,-7);
+\foreach \i/\d/\n/\e/\f in {
+0//Verilog/{Le circuit écrit comme un programme : « si a est plus grand que b, soustraire ».}/gcd.v,
+1/synth/1. Synthèse/{Le code devient une liste de portes sky130 et de leurs connexions : la netlist.}/1\_synth.odb,
+2/floor/2. Floorplan/{On fixe la taille, les rangées et la grille d'alimentation.}/2\_floorplan.odb,
+3/place/3. Placement/{Chaque porte trouve sa place sur une rangée.}/3\_place.odb,
+4/cts/4. Horloge (CTS)/{Un arbre de buffers amène l'horloge à tous les registres.}/4\_cts.odb,
+5/route/5. Routage/{Les vrais fils et vias relient les portes. C'est l'étape la plus longue.}/5\_route.odb,
+6/fin/6. Finition/{Remplissage des vides, mesure des fils, puis dessin complet.}/6\_final.gds,
+7/drc/Contrôles/{Règles de dessin (DRC) et temps : c'est ici qu'on décide si la puce est bonne.}/6\_drc\_count.rpt}
+{ \node[arret] at (0,-\i) {}; \ifnum\i>0 \node[du] at (-.45,-\i) {\txt{A/duree/\d} s}; \fi
+  \node[et] at (.4,-\i) {\n}; \node[ex] at (4.15,-\i) {\e}; \node[fi] at (11.5,-\i) {\f}; }
+\end{tikzpicture}

@@ -56,6 +56,10 @@ qu'il faut en retenir.
 - **Période minimale :** la plus courte période d'horloge que le circuit tient. C'est
   l'inverse de fmax.
 - **Utilisation :** la part du cœur occupée par les cellules.
+- **Temps de hold :** la durée pendant laquelle l'ancienne valeur doit rester à l'entrée
+  du registre. Il peut être négatif : la limite tombe alors avant le top.
+- **Contraste :** l'écart de clarté entre un texte et son fond, de 1 à 21. À partir de 7,
+  le texte se lit bien, même avec une vue faible.
 - **Skew :** l'écart entre les arrivées de l'horloge à deux registres.
 - **Puissance interne / de commutation / de fuite :** dans les cellules quand elles
   basculent / pour charger les fils et les entrées / même quand rien ne bouge.
@@ -333,4 +337,34 @@ cahier est personnel et n'a aucun lien avec les CFF.
 **Leçon :** une couleur n'informe que si elle est rare et garde toujours le même sens.
 **Question pour réviser :** sur la figure des étapes, laquelle faudrait-il accélérer en
 premier pour raccourcir le flow, et pourquoi ?
+**Avec mes mots :**
+
+### 2026-12-29 - Des schémas tirés des données, et un contrôle automatique (Claude)
+**But :** rendre les schémas plus lisibles et vérifier que les chiffres du PDF sont justes.
+**Fait :** `scripts/cahier_mesures.py` lit les rapports et le PDK, et les schémas utilisent
+ces valeurs. `scripts/check_cahier.py` relit tout avec un autre code. Il refait les calculs,
+compare chaque nombre du PDF à sa source, et mesure les contrastes et la taille du texte.
+**Erreurs trouvées dans le PDF :**
+- ~~La donnée doit rester stable juste après le top.~~ → **Corrigé le 2026-12-29 :** le temps
+  de hold de ce registre vaut -0,03 ns. La limite est donc à 0,26 ns, avant le top à 0,29 ns.
+- ~~Slack au placement : -1,20 et -0,05 ns.~~ → **Corrigé le 2026-12-29 :** c'était la valeur
+  du placement global. À la fin de l'étape, c'est -1,24 et -0,09 ns.
+- ~~Le rouge vif et le gris clair conviennent au texte.~~ → **Corrigé le 2026-12-29 :** la
+  lisibilité passe avant la charte. Le texte rouge est plus foncé, et le contraste du texte
+  courant est d'au moins 7.
+
+**Fausses pistes :**
+- Ma première version du contrôle disait « tout est juste », mais elle ne lisait ni l'arbre
+  d'horloge, ni le graphique du routeur. L'auto-test et la liste des nombres oubliés l'ont
+  montré.
+- Un essai d'erreur volontaire ne modifiait rien : le texte cherché n'existait pas. Le
+  contrôle avait donc raison de ne rien dire.
+
+**Leçon :** un contrôle qui dit toujours oui ne prouve rien. Il faut lui donner des erreurs
+et vérifier qu'il les voit.
+**Vérifié / supposé :** les nombres, les calculs et les formes sont vérifiés. Les phrases
+sans chiffre sont seulement relues. Le contrôle ne dit pas non plus si les rapports
+d'OpenROAD sont justes : il vérifie que le PDF les cite bien et qu'ils sont cohérents.
+**Question pour réviser :** pourquoi le script de contrôle ne réutilise-t-il pas le code qui
+produit les données des schémas ?
 **Avec mes mots :**
