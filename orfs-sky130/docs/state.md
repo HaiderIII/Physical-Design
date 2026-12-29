@@ -27,18 +27,21 @@ Last update: 2026-12-29
   See "Test bench". Milestone 2 of `docs/plan.md` is reached.
 - Public site with the papers and the flow metrics, in the separate repo `puces-ia`. After a
   new run, `python3 scripts/collecter.py` in that repo reads `runs/`, then commit and push.
-  It reads every variant, so the trials `t0001`... too: choose what to show before running it.
+  It leaves out the bench tests (entrants `baseline` and `check`). For the picture of the DRC
+  errors, run `scripts/drc_passes.sh gcd <variant>` here first.
+
+- Milestone 3, first half: random search on `gcd`, 20 trials. See "Random search".
+- `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
+  run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Milestone 3, random search on `gcd`: Claude, branch `main`, since 2026-12-29.
-  Fixed before the first run: 20 trials, seed 1, uniform draw inside the published ranges,
-  clock 2.5 ns, goal smallest core area among valid trials.
+- Nothing.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
-- Milestone 3: random search and AutoTuner references, with the same number of runs.
-  Not started. Decide the number of runs and the random seeds before the first run.
+- Milestone 3, second half: AutoTuner reference with 20 trials. Not started.
+- Before the LLM entrant: change the goal or the design, see "Random search". Owner decides.
 
 ## Test bench (2026-12-29)
 ```bash
@@ -72,6 +75,35 @@ Real trials, `gcd`, 2.5 ns clock, one run each:
 t0002 gives the same DEF and netlist, byte for byte, as `clk2p5`. t0003 shows that the three
 settings reach OpenROAD (checked in its logs). It was picked by hand and run once: it is not
 a baseline. No container was left after t0004 and t0005.
+
+## Random search (2026-12-29, gcd, 2.5 ns, 20 trials, seed 1)
+```bash
+.venv/bin/python -m agent random --trials 20 --seed 1   # 18 min; run again to resume
+```
+Number of trials, seed, ranges and goal (smallest core area among valid trials) were fixed
+before the first run. Every trial finished: 15 valid, 5 infeasible, all 5 because of setup
+timing. DRC is 0 in all 20.
+
+| Trial | Utilization | Density add-on | Cluster | Verdict | Core area | Setup slack |
+|-------|-------------|----------------|---------|---------|-----------|-------------|
+| t0021 (best) | 49 | 0.004 | 152 | valid | 4444 um2 | +0.013 ns |
+| t0022 | 49 | 0.128 | 57 | valid | 4444 um2 | +0.007 ns |
+| t0013 | 48 | 0.063 | 15 | valid | 4504 um2 | +0.005 ns |
+| t0025 | 42 | 0.100 | 118 | valid | 5205 um2 | +0.017 ns |
+| t0011 | 42 | 0.089 | 194 | infeasible | 5205 um2 | -0.036 ns |
+| t0012 | 45 | 0.046 | 36 | infeasible | 4848 um2 | -0.014 ns |
+| t0015 | 50 | 0.176 | 185 | infeasible | 4414 um2 | -0.006 ns |
+| t0018 | 50 | 0.099 | 69 | infeasible | 4414 um2 | -0.064 ns |
+
+The other trials are in `runs/trials.jsonl`. Best so far: 9284 um2 after 1 trial, 6350 after
+3, 4504 after 8, 4444 after 16. Published settings: 5886 um2.
+
+Limits:
+- One seed only: another seed can give another best trial.
+- Core area depends only on utilization, whose maximum is 50. An entrant can gain at most
+  0.7 % over t0021 (4414 against 4444 um2). This goal cannot show that an LLM is better.
+- Near the limit, timing does not follow utilization: 48 and 49 pass, 42, 44 and 45 failed once.
+  Margins are a few ps. No trial was repeated here; earlier repeats gave identical results.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline

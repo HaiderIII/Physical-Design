@@ -81,6 +81,14 @@ qu'il faut en retenir.
 - **Cache partagé :** un résultat gardé pour ne pas le recalculer, utilisé par plusieurs runs.
 - **Test par mutation :** mettre exprès une erreur dans le code pour voir si les tests la
   trouvent.
+- **Recherche au hasard :** essayer des réglages tirés au sort, sans réfléchir. C'est la barre
+  à battre : une méthode plus intelligente doit faire mieux avec le même nombre d'essais.
+- **Graine (seed) :** le nombre qui fixe le tirage au sort. Même graine, mêmes tirages : on peut
+  refaire l'expérience.
+- **Budget :** le nombre d'essais autorisés, fixé avant de commencer.
+- **Passage de routage :** le routeur pose tous les fils, compte ses erreurs, puis recommence là
+  où il y en a, jusqu'à zéro.
+- **Chute de tension (IR drop) :** la tension perdue dans les fils d'alimentation.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -445,4 +453,47 @@ par octet. Les trois réglages sont visibles dans les rapports d'OpenROAD pour t
 essai choisi à la main, il ne prouve pas que ces réglages sont les meilleurs.
 **Question pour réviser :** t0003 est plus petit que t0002, et valide aussi. Qu'a-t-il perdu en
 échange, et est-ce grave ?
+**Avec mes mots :**
+
+### 2026-12-29 - Vingt essais au hasard sur gcd (Claude)
+**But :** savoir ce que donne le hasard seul, avant de faire concourir un LLM.
+**Fait :** règles fixées avant le premier essai : 20 essais, graine 1, horloge de 2,5 ns, but =
+le plus petit cœur parmi les essais valides. Commande : `python -m agent random --trials 20
+--seed 1`. Durée : 18 minutes.
+**Résultat :** 15 essais valides, 5 non valides, tous les 5 à cause du setup. Aucune erreur DRC.
+Le meilleur est t0021 : 4444 µm², avec un remplissage de 49 %. Les réglages publiés donnent
+5886 µm², et mon choix à la main (t0003) 4848 µm².
+**Problème et cause :** ce but est trop facile. La surface du cœur dépend seulement du
+remplissage demandé, et le maximum permis est 50 %, soit 4414 µm². Le hasard est déjà à 0,7 % de
+ce maximum. Un LLM ne pourrait donc presque rien gagner, et on ne pourrait rien conclure.
+**Leçon :** il faut regarder ce que donne le hasard avant de tester un LLM. Sinon, un LLM à
+4444 µm² aurait semblé très fort.
+**Surprise :** un remplissage de 48 ou 49 % passe, mais 42, 44 et 45 % ont raté une fois chacun.
+À 42 %, t0025 passe et t0011 rate. Près de la limite, les marges sont de quelques picosecondes :
+un petit changement de placement suffit à faire basculer le résultat.
+**Vérifié / supposé :** les 20 essais sont dans `runs/trials.jsonl`. Une seule graine a été
+essayée : une autre pourrait donner un autre meilleur essai. Aucun essai n'a été refait.
+**Question pour réviser :** les deux essais à 50 % ont raté. Est-ce que cela prouve que 50 % est
+impossible ?
+**Avec mes mots :**
+
+### 2026-12-29 - Des images pour chaque puce (Claude)
+**But :** voir sur le site, pour chaque puce, le dessin entier, le chemin le plus lent, les
+erreurs DRC, l'horloge, le placement, l'encombrement et la tension.
+**Fait :** ORFS fait déjà presque toutes ces images à la fin du flow. Il manquait les erreurs DRC :
+une puce finie n'en a plus aucune. Le script `scripts/drc_passes.sh` refait donc le routage sur une
+copie, avec un rapport à chaque passage. Le site pose ensuite un cadre rouge sur chaque erreur.
+**Problèmes et causes :**
+- Le routeur n'écrit pas de rapport au premier passage. L'image montre donc le deuxième.
+- Le rapport de timing liste plusieurs chemins, et le premier n'est pas toujours le pire. Pour
+  t0013, il a 0,03 ns de marge, alors que le pire a 0,005 ns. Il faut prendre le plus petit slack.
+- La mesure « clock_buffer » donne 8 pour t0013, mais l'arbre d'horloge a 5 amplificateurs. Les 3
+  autres sont des charges d'équilibrage (`clkload`) : elles ne transportent pas l'horloge.
+- La carte de tension d'ORFS montre la masse (VSS), pas l'alimentation (VDD).
+**Leçon :** une légende est une affirmation. Il faut comparer l'image aux mesures avant de l'écrire.
+**Vérifié / supposé :** pour les 23 puces, le deuxième routage donne le même nombre d'erreurs à
+chaque passage, la même longueur de fils et le même nombre de vias que le vrai run. Le nombre
+d'erreurs dessinées est égal à la mesure du deuxième passage.
+**Question pour réviser :** pour t0021, le routeur compte 113 erreurs, puis 41, puis 62, puis 0.
+Pourquoi le nombre peut-il remonter en cours de route ?
 **Avec mes mots :**
