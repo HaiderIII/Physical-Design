@@ -138,6 +138,7 @@ Limits:
   Results do not depend on speed, but a trial could hit the time limit.
 
 Control: t0026 ran the new task with the clock and settings of t0021. Same DEF and netlist.
+Control: t0047 repeated the best trial, t0043. Same DEF and netlist.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline

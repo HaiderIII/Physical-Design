@@ -522,6 +522,8 @@ dépasser 341 MHz. Une simple dichotomie irait plus vite. Il faudra donc compare
 aussi : battre le hasard ne suffit pas.
 **Vérifié / supposé :** un essai de contrôle (t0026) redonne t0021 octet par octet avec le nouveau
 code. La vraie limite de gcd reste inconnue : aucun essai n'a testé entre 2,342 et 2,452 ns.
+Ajout du 2026-12-29 : la meilleure puce, t0043, a été refaite (t0047). Le DEF et la netlist sont
+identiques octet par octet.
 **Question pour réviser :** t0045 vise 427 MHz et rate de 0,065 ns. Est-ce que gcd peut quand même
 dépasser 408 MHz ?
 **Avec mes mots :**
