@@ -303,6 +303,29 @@ Budget, fixed before the first entrant: **12 trials each**, in this order: bisec
 (seed 1), TPE (seed 1, 5 random then 7 chosen). 48 trials of 7 min make one night. t0103 belongs to
 nobody, and no entrant is told about it. 12 steps of bisection bring 9 ns down to about 2 ps.
 
+### Bisection on riscv32i: done (t0104 to t0115, 2026-12-29)
+Best valid chip: t0113, 7.508 ns (133 MHz), setup +0.156 ns. The other entrants are still playing.
+- **Slower is not always easier.** 7.500, 7.504 and 7.506 ns fail, 7.508 ns passes with 156 ps to spare, and
+  7.535 ns has less margin than 7.517 ns. Bisection supposes the opposite. Its first trial (7.5 ns) failed, so
+  it never tried anything faster: 7.508 ns is not proved to be the limit of the design.
+- **Cause, read in the logs of all 16 chips so far.** OpenROAD repairs setup after the clock tree and again in
+  global routing, with `-setup_margin 0`. If the estimated slack is positive, even by 7 ps, it changes nothing.
+  If it is negative (clocks of 7.5 to 8.1 ns), changing 7 to 9 cells brings it to about +0.2 to +0.5 ns. Then the real wires
+  cost 9 to 242 ps more than the last estimate (all chips).
+
+| Trial | Clock | Slack before repair (clock tree) | Cells changed | After | Last estimate | Final | Verdict |
+|---|---|---|---|---|---|---|---|
+| t0104 | 7.500 | +0.043 | 0 | +0.043 | +0.108 | -0.113 | infeasible |
+| t0114 | 7.504 | +0.025 | 0 | +0.025 | +0.058 | -0.029 | infeasible |
+| t0115 | 7.506 | +0.022 | 0 | +0.022 | +0.088 | -0.030 | infeasible |
+| t0113 | 7.508 | -0.045 | 7 | +0.220 | +0.226 | +0.156 | valid |
+| t0107 | 8.062 | +0.007 | 0, then 8 in global routing | +0.007 | +0.511 | +0.502 | valid |
+
+- ORFS has a setting for this margin (`SETUP_SLACK_MARGIN`). It is not among the settings of the entrants and
+  stays out, the same for all. To try later, outside the comparison.
+- Free control: the LLM started with the published design at 6.0 ns. t0116 has the same DEF and netlist, byte
+  for byte, as t0103.
+
 ## ibex, fastest chip: draft of the rules (2026-12-29, nothing has been run)
 A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files read in the pinned image.
 - Published design: clock 8.0 ns, utilization 50, density add-on 0.25, cluster size 20.

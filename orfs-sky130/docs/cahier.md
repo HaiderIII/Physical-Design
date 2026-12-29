@@ -97,6 +97,8 @@ qu'il faut en retenir.
 - **TPE :** l'algorithme de recherche d'AutoTuner. Il compare les réglages des bons et des mauvais
   essais, puis propose des réglages qui ressemblent aux bons.
 - **Dichotomie :** chercher une limite en coupant l'intervalle en deux à chaque essai.
+- **Réparation du timing (`repair_timing`) :** l'étape où l'outil accélère les chemins trop lents. Il
+  grossit des cellules, ajoute des buffers ou échange des broches.
 - **Sous-étape :** une partie d'une étape du flow, avec son propre journal. Notre script en suit 21 pour gcd.
 - **Signature (clé privée / clé publique) :** la clé privée signe un message, la clé publique
   vérifie seulement qui l'a signé. On peut donc montrer la clé publique à tout le monde.
@@ -639,4 +641,28 @@ avertissements.
 chemins non contrôlés.
 **Question pour réviser :** pourquoi une puce peut-elle avoir une marge positive et quand même être
 trop lente ?
+**Avec mes mots :**
+
+### 2026-12-30 - Ralentir l'horloge peut casser une puce (Claude)
+**But :** comprendre un résultat bizarre de la dichotomie sur riscv32i. À 7,508 ns, la puce est valide.
+À 7,506, 7,504 et 7,500 ns, elle ne l'est pas. L'écart est minuscule, mais la marge saute de -0,030 à
++0,156 ns.
+**Fait :** lecture des journaux de réparation des 16 puces riscv32i. Aucune puce nouvelle.
+**Résultat :** OpenROAD répare le timing à deux moments : après l'arbre d'horloge, puis pendant le
+routage global. À chaque fois, il regarde sa marge estimée.
+- Marge négative (à 7,508 ns : -0,045 ns) : il change 7 cellules, et la marge monte à +0,220 ns. Le
+  routage en reprend une partie. Il reste +0,156 ns : valide.
+- Marge positive (à 7,504 ns : +0,025 ns) : il pense que tout va bien et ne change rien. Ensuite, les
+  vrais fils sont plus lents que prévu. Il manque 0,029 ns : pas valide.
+**Fausse piste :** on a d'abord cru que seule la réparation après l'horloge comptait. t0107 a montré que
+non : elle n'a rien changé après l'horloge, mais 8 cellules pendant le routage global.
+**Problème et cause :** la dichotomie suppose que « plus lent » veut dire « plus facile ». C'est faux ici.
+Son premier essai, à 7,5 ns, a raté. Elle n'a donc jamais essayé plus vite.
+**Leçon :** une petite marge estimée est un piège. Il vaut mieux demander un peu plus que le strict
+nécessaire. Et une méthode de recherche dépend toujours d'une hypothèse : il faut la connaître.
+**Vérifié / supposé :** les marges et le nombre de cellules changées sont lus dans les journaux. On n'a
+pas essayé de demander plus de marge à l'outil. Le réglage existe (`SETUP_SLACK_MARGIN`), mais aucun
+concurrent n'y a droit.
+**Question pour réviser :** pourquoi une marge estimée de +0,025 ns est-elle plus dangereuse ici qu'une
+marge estimée de -0,045 ns ?
 **Avec mes mots :**
