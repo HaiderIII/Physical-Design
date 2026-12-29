@@ -43,6 +43,8 @@ date. The pinned image may differ slightly.
    trade a DRC error for some area.
 4. **Fix the clock and the RTL.** AutoTuner can vary the clock period. The agent
    must not, or it can "fix" timing by relaxing the target.
+   Since 2026-12-29 this holds for the area goal only. With the speed goal (`gcd-speed`), the
+   agent picks the clock: a relaxed clock gives a worse score.
 5. **Reversible means isolated.** Give each trial its own `FLOW_VARIANT` and
    never modify an old one. Undoing is then choosing another parent.
 6. **Read JSON, not logs.** `make metadata-generate` writes

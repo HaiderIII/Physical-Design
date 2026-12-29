@@ -94,7 +94,8 @@ def active_run(runs_dir):
         return None
     if not info or not info["State"]["Running"]:
         return None
-    if not any(Path(m.get("Source", "/")).resolve() == runs_dir for m in info["Mounts"]):
+    # Since the test bench, a run mounts the folders of its own variant, not the whole runs/.
+    if not any(Path(m.get("Source", "/")).resolve().is_relative_to(runs_dir) for m in info["Mounts"]):
         return None
     env = dict(e.split("=", 1) for e in info["Config"]["Env"] if "=" in e)
     started = datetime.datetime.fromisoformat(info["State"]["StartedAt"][:19] + "+00:00").timestamp()
