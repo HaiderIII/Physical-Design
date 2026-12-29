@@ -44,6 +44,9 @@ def main() -> int:
     except (ValidationError, Busy, LogError) as error:
         print(error, file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("stopped, the trial is in the log", file=sys.stderr)
+        return 130
     for record in records:
         print(show(record))
     scored = [r for r in records if score(r) is not None]

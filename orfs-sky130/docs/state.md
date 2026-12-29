@@ -23,16 +23,53 @@ Last update: 2026-12-29
 - Track A, step 3: real metrics saved in
   `tests/fixtures/gcd_sky130hd_metadata.json`. The KLayout DRC count is not in it:
   read `reports/<platform>/<design>/<variant>/6_drc_count.rpt`.
+- Track B: test bench in `agent/`, no LLM. 18 tests with a fake flow, then real `gcd` runs.
+  See "Test bench". Milestone 2 of `docs/plan.md` is reached.
 - Public site with the papers and the flow metrics, in the separate repo `puces-ia`. After a
   new run, `python3 scripts/collecter.py` in that repo reads `runs/`, then commit and push.
+  It reads every variant, so the trials `t0001`... too: choose what to show before running it.
 
 ## In progress (who, what, branch)
-- Track B, harness in `agent/` without any LLM call: Claude, branch `main`, since 2026-12-29.
+- Nothing.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Track A is complete for `gcd`. Next design: `riscv32i`, not run yet.
-- Track B: build the harness in `agent/`, without any LLM call.
+- Milestone 3: random search and AutoTuner references, with the same number of runs.
+  Not started. Decide the number of runs and the random seeds before the first run.
+
+## Test bench (2026-12-29)
+```bash
+uv venv .venv && uv pip install --python .venv/bin/python -r agent/requirements.txt
+.venv/bin/python -m unittest tests.test_agent          # 9 s, no Docker needed
+.venv/bin/python -m agent run --core-utilization 45    # one real trial, about 55 s
+.venv/bin/python -m agent log                          # every trial and the best one
+```
+
+- `models.py`: the three settings with the ranges ORFS publishes for `gcd`. The clock is in
+  the task, so an entrant cannot relax it.
+- `metrics.py`: reads `metadata.json` and the KLayout DRC count, gives the verdict.
+- `runner.py`: one trial at a time (file lock and container name), 600 s limit.
+- `log.py`: `runs/trials.jsonl`, one line per trial, each with the hash of the line before.
+  Editing or removing a line is detected, except for the very last lines.
+- The run script mounts only the folders of the trial, without network. Hashes of RTL, config,
+  PDK and SDC are taken before and after the flow and compared with `agent/tasks.py`.
+- Outcome `environment` (Docker stopped, disk full, other run in progress) is logged as
+  `failed` but must not count against an entrant.
+
+Real trials, `gcd`, 2.5 ns clock, one run each:
+
+| Trial | Settings | Verdict | Core area | Setup slack |
+|-------|----------|---------|-----------|-------------|
+| t0001 | published | failed: library cache not writable, script then fixed | unknown | unknown |
+| t0002 | published | valid | 5886 um2 | +0.034 ns |
+| t0003 | utilization 45, density add-on 0.1, cluster 30 | valid | 4848 um2 | +0.022 ns |
+| t0004 | published, 10 s limit on purpose | failed: timeout | unknown | unknown |
+| t0005 | published, Ctrl+C on purpose | failed: interrupted | unknown | unknown |
+
+t0002 gives the same DEF and netlist, byte for byte, as `clk2p5`. t0003 shows that the three
+settings reach OpenROAD (checked in its logs). It was picked by hand and run once: it is not
+a baseline. No container was left after t0004 and t0005.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline

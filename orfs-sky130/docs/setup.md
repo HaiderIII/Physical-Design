@@ -42,6 +42,11 @@ Notes:
 - `metadata.json` is not created by the script. Use the ORFS `metadata-generate`
   target; `metadata` also runs a rule check.
 
+### Test bench
+
+See "Test bench" in `docs/state.md`. Pydantic goes in `.venv/`, inside the project: nothing is
+installed on the system. `runs/` must be on a disk with 12 GiB free, `/tmp` may be too small.
+
 ### Looking at the chip
 
 ```bash

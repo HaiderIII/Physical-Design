@@ -80,7 +80,9 @@ if [ -n "$(docker ps -aq --filter "name=^${container_name}$")" ]; then
 fi
 
 # The container sees only the folders of its own variant, so it cannot change another run.
-mounts=()
+# ORFS keeps a converted copy of the timing library in a folder shared by all runs: each
+# run gets its own, in memory, because a changed library would change every result.
+mounts=(--tmpfs "/work/objects/binary_libs:uid=$(id -u),gid=$(id -g)")
 for kind in logs objects reports results; do
     folder="${kind}/${platform}/${design}/${variant}"
     if [ -n "$trial_variant" ] && [ -e "${runs_dir}/${folder}" ]; then

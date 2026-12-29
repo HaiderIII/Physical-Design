@@ -72,6 +72,15 @@ qu'il faut en retenir.
   zones interdites au routage. Pas de transistors.
 - **SDC :** le fichier des contraintes de timing, dont la période d'horloge.
 - **Variante :** un jeu de réglages d'un même design, rangé dans son propre dossier.
+- **Banc d'essai :** le programme qui lance les essais, lit les mesures et donne le verdict.
+- **Verdict :** raté (pas de conclusion possible), non valide (une règle n'est pas tenue) ou
+  valide.
+- **Empreinte (hash) :** un code calculé sur un fichier. Si un seul caractère change, le code
+  change aussi.
+- **Journal en ajout seul :** un fichier où l'on ajoute des lignes sans jamais en modifier.
+- **Cache partagé :** un résultat gardé pour ne pas le recalculer, utilisé par plusieurs runs.
+- **Test par mutation :** mettre exprès une erreur dans le code pour voir si les tests la
+  trouvent.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
 
@@ -384,4 +393,56 @@ veille de la semaine et les mesures de chaque étape. Il lit les runs avec `flow
 **Vérifié / supposé :** les slacks, fmax et le chemin sont lus dans le rapport.
 **Question pour réviser :** pourquoi un chemin vers une broche de sortie peut-il être en retard
 alors que tous les chemins entre registres sont à l'heure ?
+**Avec mes mots :**
+
+### 2026-12-29 - Le banc d'essai : réglages, mesures et verdict (Claude)
+**But :** avoir un juge automatique avant de faire jouer un LLM.
+**Fait :** dans `agent/`, trois réglages permis, avec les limites publiées par ORFS pour gcd :
+`CORE_UTILIZATION` de 20 à 50, `PLACE_DENSITY_LB_ADDON` de 0 à 0,2, `CTS_CLUSTER_SIZE` de 10 à
+200. L'horloge n'est pas un réglage : sinon il suffirait de la ralentir pour « réussir ». Le
+programme relit aussi l'horloge que l'outil a vraiment utilisée.
+**Problème et cause :** quand une mesure manque, ORFS écrit « N/A ». Et quand aucun chemin n'est
+contrôlé, OpenSTA donne un slack énorme, d'environ 1e30. Lu trop vite, ce serait un excellent
+résultat. Ces valeurs deviennent « inconnu », et l'essai est raté.
+**Leçon :** une mesure absente n'est ni zéro, ni bonne.
+**Vérifié / supposé :** les deux vrais runs donnent le verdict attendu : valide à 2,5 ns, non
+valide à 1,1 ns. La valeur 1e30 est testée avec un faux fichier, je ne l'ai pas vue dans un run.
+**Question pour réviser :** pourquoi l'horloge ne doit-elle pas faire partie des réglages ?
+**Avec mes mots :**
+
+### 2026-12-29 - Le banc d'essai : lancer, arrêter, noter (Claude)
+**But :** lancer un essai sans surveillance, et tout garder, même les échecs.
+**Fait :** `python -m agent run` lance un essai à la fois, avec 10 minutes au maximum. Chaque
+essai a son dossier et ne voit pas ceux des autres. Le journal `runs/trials.jsonl` contient dans
+chaque ligne l'empreinte de la ligne d'avant : une ligne changée ou enlevée se voit.
+18 tests utilisent un faux flow : panne, délai dépassé, mesure manquante, erreurs DRC.
+**Problème et cause :** les premiers tests ne finissaient pas. Le faux flow utilisait le Python
+du système, où Pydantic n'est pas installé : il s'arrêtait tout de suite, et le test attendait
+un signal qui ne venait jamais. Le faux flow n'utilise plus que Python seul, et chaque attente
+a une limite.
+**Leçon :** un test peut aussi se bloquer. Il lui faut une durée maximale.
+**Vérifié / supposé :** j'ai mis 7 erreurs exprès dans le code, une par une : les tests les
+trouvent toutes. Limite connue : si on enlève les toutes dernières lignes du journal, le fichier
+seul ne permet pas de le voir.
+**Question pour réviser :** Docker est arrêté et l'essai échoue. Pourquoi ne faut-il pas compter
+cet échec contre celui qui a choisi les réglages ?
+**Avec mes mots :**
+
+### 2026-12-29 - Le premier vrai essai du banc (Claude)
+**But :** retrouver avec le banc d'essai un résultat déjà connu.
+**Fait :** `python -m agent run` avec les réglages publiés et l'horloge de 2,5 ns.
+**Problème et cause :** le premier essai, t0001, a raté en 5 secondes. J'avais limité chaque
+essai à ses propres dossiers, mais ORFS écrit aussi une copie de la bibliothèque de timing dans
+un cache partagé entre tous les runs. Ouvrir ce dossier aurait suffi, mais un essai aurait alors
+pu changer le timing de tous les autres. Chaque essai a maintenant sa propre copie en mémoire.
+**Résultat :** t0002 est valide, avec 5886 µm² et +0,034 ns, en 55 secondes. t0003, avec un
+remplissage de 45 %, est valide aussi, avec 4848 µm² et +0,022 ns.
+**Leçon :** réussir avec les réglages publiés ne suffit pas. Un banc d'essai qui oublierait les
+réglages donnerait le même résultat. Il fallait un deuxième essai avec d'autres valeurs.
+**Vérifié / supposé :** le DEF et la netlist de t0002 sont identiques à ceux de `clk2p5`, octet
+par octet. Les trois réglages sont visibles dans les rapports d'OpenROAD pour t0003. Un délai de
+10 s et un Ctrl+C ont été testés sur le vrai flow : aucun conteneur ne reste. t0003 est un seul
+essai choisi à la main, il ne prouve pas que ces réglages sont les meilleurs.
+**Question pour réviser :** t0003 est plus petit que t0002, et valide aussi. Qu'a-t-il perdu en
+échange, et est-ce grave ?
 **Avec mes mots :**
