@@ -106,6 +106,15 @@ qu'il faut en retenir.
   fabriquer des trombones finit par tout transformer en trombones. Le danger vient du but.
 - **Adresse noreply :** une adresse fournie par GitHub, qui relie les commits au
   compte sans montrer l'adresse personnelle.
+- **Macro :** un bloc déjà dessiné, posé dans une puce comme une grosse pièce fermée. L'outil n'en voit que le
+  contour et les pins (LEF) et le modèle de temps (LIB). Une mémoire en est une, mais un bloc fait par nous aussi.
+- **Top / hiérarchique :** le top est le niveau le plus haut, qui assemble tout. Une puce est hiérarchique quand ses
+  blocs sont finis à part, puis posés dans le top. Sinon elle est « à plat ».
+- **Durcir un bloc (harden) :** le mener jusqu'au dessin final, pour pouvoir le poser ailleurs comme une macro.
+- **LIB d'un bloc :** un résumé de son timing : quand ses entrées doivent arriver, quand ses sorties sont prêtes.
+- **NoC (network-on-chip) :** un petit réseau dans la puce. Des routeurs font passer les messages d'un bloc à l'autre.
+- **Flit :** un morceau de message, ici 64 bits. C'est ce qui avance d'un routeur à l'autre en une fois.
+- **Crédit :** une place libre chez le voisin. Un routeur n'envoie que s'il lui reste un crédit, donc rien ne se perd.
 
 ## Journal
 
@@ -720,4 +729,38 @@ plages d'ORFS ne le permettaient pas : 9 ns au minimum, alors que son horloge es
 **Vérifié / supposé :** les mesures sont dans le journal. Une seule puce ibex : on ne sait pas encore si le temps
 reste le même avec une autre horloge.
 **Question pour réviser :** pourquoi l'estimation avant le routage détaillé peut-elle se tromper ?
+**Avec mes mots :**
+
+### 2026-12-30 - uart-blocks, la première puce hiérarchique (Claude)
+**But :** voir une macro de près. Toutes nos puces étaient à plat, sans macro. Ici, on fabrique un bloc, puis on le
+pose dans une autre puce.
+**Fait :** le design `gf180/uart-blocks` publié par ORFS, sans rien changer : `scripts/run_blocks.sh gf180/uart-blocks`.
+Le récepteur (`uart_rx`) est fabriqué seul, du code au GDS. Puis ORFS écrit son LEF et son LIB. Puis il fabrique le
+top (`uart`), avec l'émetteur en cellules normales et le récepteur en macro.
+**Résultat :** 2 min 46 pour les deux, 0,5 Go de mémoire.
+- Le bloc : 216,5 x 216,5 um, 469 cellules sans le remplissage, 0 erreur de routage, marge setup +0,525 ns.
+- Le top : 430 x 430 um, 1 macro et 574 cellules, 0 erreur de routage, marge setup +0,357 ns, hold +0,454 ns.
+**À retenir :** le chemin le plus lent du top va d'un pin jusqu'à la macro. Le LIB du bloc y compte pour 1,71 ns :
+c'est le temps que le signal passera encore dans le bloc avant son registre. Le top connaît donc le timing du bloc
+sans voir ses cellules.
+**Limite :** dans l'image, gf180 n'a ni règles DRC KLayout ni LVS. Il n'y a que le contrôle du routeur. Et ORFS y mesure
+le timing dans le meilleur cas (corner `BC`), donc ces marges sont optimistes. sky130 a les deux contrôles.
+**Vérifié / supposé :** les chiffres viennent des rapports du run. Le timing dans le pire cas n'a pas été mesuré.
+**Question pour réviser :** que perd l'outil quand il ne voit pas l'intérieur de la macro ? Et que gagne-t-il ?
+**Avec mes mots :**
+
+### 2026-12-30 - Un réseau de quatre routeurs : le code et son test (Claude)
+**But :** faire notre propre puce hiérarchique : un routeur fabriqué une fois, posé quatre fois, en carré 2x2.
+**Fait :** le routeur existe déjà : `dynamic_node`, du processeur OpenPiton (Princeton, licence BSD), dans l'image ORFS.
+J'ai écrit le top qui relie les quatre (`designs/src/noc2x2/noc2x2.v`) et un test (`scripts/sim_noc.sh`).
+**Résultat :** 6 016 messages arrivent entiers, dans l'ordre et au bon endroit. Un message d'un seul flit prend 2 cycles dans
+son propre routeur, et 5 ou 6 cycles pour aller dans le coin opposé.
+**Preuve que le test sert :** deux réseaux abîmés exprès sont refusés. Dans l'un, un fil de donnée vient du mauvais
+routeur. Dans l'autre, un fil de crédit est coupé, et le réseau se bloque.
+**Fausses pistes :** la simulation ne se terminait pas. J'ai d'abord cru que le compilateur C++ était bloqué : c'était faux, mon
+filtre cachait le programme qui travaillait. La vraie cause : Yosys recollait tout dans une seule fonction de 16 000
+lignes. Avec `-noflatten`, tout le test prend 18 secondes.
+**Leçon :** un test qui passe ne prouve rien tant qu'on ne l'a pas vu échouer sur une erreur connue.
+**Vérifié / supposé :** c'est le code Verilog qui est simulé, pas encore la puce dessinée.
+**Question pour réviser :** pourquoi un seul fil de crédit coupé peut-il bloquer tout un réseau ?
 **Avec mes mots :**

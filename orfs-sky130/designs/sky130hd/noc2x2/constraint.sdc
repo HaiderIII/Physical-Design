@@ -1,4 +1,4 @@
-set clk_period 5.0
+set clk_period 8.0
 create_clock -name clk -period $clk_period [get_ports clk]
 create_clock -name io_clk -period $clk_period
 # The outside world: its registers use 20 % of the period on each side.
