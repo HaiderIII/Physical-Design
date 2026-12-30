@@ -55,7 +55,7 @@ Last update: 2026-12-29
 
 - Claude, `main`: hierarchical designs, asked by the owner on 2026-12-30, next to the `ibex` contest. First the published
   `gf180/uart-blocks` (one hardened block in a top), then a 2x2 network of four hardened `dynamic_node` routers on
-  `sky130hd`. Script `scripts/run_blocks.sh`, results in `runs/blocks/`, container `orfs_blocks`: separate from the trials.
+  `sky130hd`. Script `scripts/run_blocks.sh`, results in `runs/blocks/`, containers `orfs_blocks_*` and `orfs_check_*`: separate from the trials.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
