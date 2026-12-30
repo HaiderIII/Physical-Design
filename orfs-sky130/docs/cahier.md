@@ -122,6 +122,9 @@ qu'il faut en retenir.
 - **Contre-essai :** donner au contrôle une puce que l'on sait fausse, pour voir s'il la refuse.
 - **Bruit (hasard) :** ce dont un résultat bouge quand on change un détail sans importance. Un effet plus petit que le bruit ne
   prouve rien.
+- **Référence simple (baseline) :** un concurrent facile à battre en apparence. Si une IA ne le bat pas, elle n'apporte rien ici.
+- **Exercice / examen (train / test) :** on règle une méthode sur des cas connus, puis on la juge sur des cas jamais vus.
+- **Fausse alerte :** dire qu'il y a une panne sur une puce saine.
 
 ## Journal
 
@@ -860,4 +863,29 @@ sommaire, quelques images de puces, et des lignes vides pour écrire « Avec mes
 **Contrôle :** le script relit le PDF et cherche chaque ligne du cahier dedans. Il s'arrête en erreur s'il en manque une.
 **Leçon :** une copie faite à la main vieillit. Une copie faite par un script se refait en une commande.
 **Question pour réviser :** quel fichier faut-il corriger en cas d'erreur, `cahier.md` ou `notes.pdf` ?
+**Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : l'exercice sur gcd (Claude)
+**But :** faire jouer l'IA sur `gcd`, et la comparer à un petit programme qui n'a aucune intelligence.
+**Fait :**
+- `diagnosis/evidence.py` prépare la fiche montrée : une liste de lignes permises. Les journaux impriment parfois le réglage
+  fautif (`-aspect_ratio 3`, la liste des tampons d'horloge). Ces lignes sont cachées, et un contrôle refuse une fiche qui en
+  garde une.
+- `diagnosis/rules.py` est le petit programme : une dizaine de seuils sur la même fiche.
+- `diagnosis/quiz.py` pose la question et corrige. La cause doit être la bonne, et chaque phrase citée doit être dans la fiche.
+**Résultat sur 23 puces :**
+- Petit programme : 22 causes justes. IA (Opus 5.6) : 20. Hasard : 1 sur 10 en moyenne.
+- Aucune fausse alerte sur les 6 puces saines, pour les deux. Toutes les citations de l'IA sont vraies.
+- Les 3 erreurs de l'IA (`layers-c`, `repair-c`, `full-c`) sont des puces qui marchent quand même. Elle a répondu « rien ». C'est
+  défendable : la panne est là, mais elle ne fait aucun mal.
+**Problèmes et causes :**
+- `tree-b` donne exactement la même fiche qu'une puce saine. Personne ne peut répondre : la question est retirée.
+- Le journal perdait le texte des citations, car deux données portaient le même nom. Le premier passage de l'IA (15 justes sur 15)
+  est arrêté et gardé à part, puis tout est rejoué depuis le début.
+**Leçon :** sur `gcd`, l'IA ne fait pas mieux que dix seuils. Mais ces seuils ont été écrits en connaissant les réponses. C'est un
+exercice déjà corrigé, pas un examen. L'examen est `riscv32i` : le petit programme est figé dans le commit `7a9568f`, avant la
+lecture du premier rapport de ces puces.
+**Vérifié / supposé :** une seule réponse de l'IA par puce, donc on ne sait pas si elle répondrait pareil une autre fois. Les noms des
+causes sont donnés dans la question, ce qui aide beaucoup.
+**Question pour réviser :** pourquoi un score de 22 sur 23 ne prouve-t-il presque rien ici ?
 **Avec mes mots :**
