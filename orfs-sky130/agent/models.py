@@ -39,6 +39,13 @@ class Riscv32iParameters(SpeedParameters):
     clock_ns: float = Field(ge=3.0, le=12.0, description=SpeedParameters.model_fields["clock_ns"].description)
 
 
+class IbexParameters(SpeedParameters):
+    """The published design (8 ns, density add-on 0.25) is outside the ranges ORFS publishes for it (9 to 16 ns,
+    0 to 0.2). These ranges hold both: from half the published clock to the end of the ORFS range."""
+    clock_ns: float = Field(ge=4.0, le=16.0, description=SpeedParameters.model_fields["clock_ns"].description)
+    PLACE_DENSITY_LB_ADDON: float | None = Field(None, ge=0.0, le=0.25, description=Parameters.model_fields["PLACE_DENSITY_LB_ADDON"].description)
+
+
 class Task(Frozen):
     """The fixed part of a comparison: every entrant gets the same one."""
     design: str
@@ -61,7 +68,7 @@ class Task(Frozen):
     def space(self) -> type[Parameters]:
         if self.goal == "area":
             return Parameters
-        return {"riscv32i": Riscv32iParameters}.get(self.design, SpeedParameters)
+        return {"riscv32i": Riscv32iParameters, "ibex": IbexParameters}.get(self.design, SpeedParameters)
 
     def clock_for(self, parameters: Parameters) -> float:
         return parameters.clock_ns if self.goal == "speed" else self.clock_ns
