@@ -764,3 +764,24 @@ lignes. Avec `-noflatten`, tout le test prend 18 secondes.
 **Vérifié / supposé :** c'est le code Verilog qui est simulé, pas encore la puce dessinée.
 **Question pour réviser :** pourquoi un seul fil de crédit coupé peut-il bloquer tout un réseau ?
 **Avec mes mots :**
+
+### 2026-12-30 - Le réseau 2x2 devient une puce : les premiers essais (Claude)
+**But :** dessiner le routeur, puis le poser quatre fois dans la grande puce.
+**Fait :** un même côté du routeur touche toujours le côté opposé d'une copie de lui-même. J'ai donc demandé que les pins
+se fassent face (264 paires contrôlées). Un signal part d'un routeur et arrive dans le suivant pendant le même cycle : le
+cycle est partagé, 50 % pour celui qui envoie, 45 % pour celui qui reçoit, 5 % pour le fil.
+**Essai raté 1, horloge à 5 ns :** il manque 1,66 ns après l'arbre d'horloge. Un demi-cycle ne suffit pas pour traverser
+l'aiguillage. Horloge passée à 8 ns (125 MHz).
+**Essai raté 2, à 8 ns :** il manque encore 0,33 ns. Cette fois, ce sont mes contraintes qui étaient fausses. L'horloge met
+0,9 ns à traverser le routeur, et je faisais comme si le voisin la recevait tout de suite. Or le voisin est le même
+routeur : il la reçoit avec le même retard.
+**Essai 3 :** le timing passe. Le routeur seul est propre : 0 erreur de dessin et le LVS dit « Netlists match ». Mais il
+reste 3 fils trop lents à basculer et 1 porte trop chargée : une petite porte pousse un long fil de sortie (2,04 ns, 1,49
+permis). Je n'ai pas relevé la limite : j'ai demandé à l'outil de réparer avec 20 % de marge, et relancé.
+**Erreur de ma part :** j'ai mis une limite de 580 secondes aux contrôles de la grande puce. Elle les a coupés avant la fin.
+Un contrôle coupé n'est ni réussi ni raté : `scripts/check_blocks.sh` n'a plus de limite.
+**Leçon :** une contrainte fausse donne une réponse fausse, même avec un outil parfait. Avant d'accuser la puce, relire ce
+qu'on lui a demandé.
+**Vérifié / supposé :** les essais ratés sont gardés dans `runs/blocks/noc2x2_5ns` et `runs/blocks/noc2x2_8ns_essai1`.
+**Question pour réviser :** pourquoi le temps d'un signal entre deux routeurs doit-il être partagé entre eux ?
+**Avec mes mots :**

@@ -14,3 +14,8 @@ export PLACE_DENSITY    = 0.60
 export MAX_ROUTING_LAYER = met4
 export PDN_TCL          = /designs/sky130hd/noc2x2/dynamic_node_top_wrap/pdn.tcl
 export IO_CONSTRAINTS   = /designs/sky130hd/noc2x2/dynamic_node_top_wrap/io.tcl
+
+# In the first chip, one small gate drove the long wire of an output (dataOut_S[42]): 2.04 ns to
+# switch, 1.49 allowed. Ask the repair steps to keep 20 % below the limits.
+export SLEW_MARGIN      = 20
+export CAP_MARGIN       = 20

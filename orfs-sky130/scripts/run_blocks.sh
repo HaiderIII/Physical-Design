@@ -7,7 +7,8 @@
 #
 # Separate from scripts/run_orfs.sh and from the trials of agent/: own container name, own
 # folder (runs/blocks/<design>/), fewer cores and less memory, so both can run together.
-# Run the same command again to continue where it stopped.
+# Run the same command again to continue where it stopped. ORFS_NAME=noc2x2_b puts the results in
+# runs/blocks/noc2x2_b, to keep the ones of another try.
 set -euo pipefail
 
 if [ $# -lt 1 ] || ! [[ "$1" =~ ^[a-z0-9]+/[a-z0-9_-]+$ ]]; then
@@ -18,7 +19,7 @@ design="$1"
 shift
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 digest="$(sed -n 's/^image_digest="\(.*\)"/\1/p' "${project_dir}/scripts/run_orfs.sh")"
-name="${design##*/}"
+name="${ORFS_NAME:-${design##*/}}"
 out="${project_dir}/runs/blocks/${name}"
 free_gib="$(df -Pk "$project_dir" | awk 'NR == 2 { print int($4 / 1048576) }')"
 if [ "$free_gib" -lt 15 ]; then
