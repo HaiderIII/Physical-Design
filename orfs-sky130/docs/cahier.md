@@ -120,6 +120,8 @@ qu'il faut en retenir.
 - **Substrat (VNB) :** le silicium sous toutes les portes. Des cellules de prise (tap) le relient à la masse (VSS).
 - **FastRoute, CUGR :** deux algorithmes d'OpenROAD pour le plan de route (global routing).
 - **Contre-essai :** donner au contrôle une puce que l'on sait fausse, pour voir s'il la refuse.
+- **Bruit (hasard) :** ce dont un résultat bouge quand on change un détail sans importance. Un effet plus petit que le bruit ne
+  prouve rien.
 
 ## Journal
 
@@ -827,4 +829,25 @@ faut les deux.
 grande puce : sa chute de tension ne les compte pas. Le DRC d'ORFS contrôle les métaux et la grille, pas les couches des
 transistors, qui viennent des cellules déjà vérifiées du PDK (supposé).
 **Question pour réviser :** pourquoi le DRC disait-il 0 erreur alors qu'il manquait du métal ?
+**Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : chaque panne laisse-t-elle une trace ? (Claude)
+**But :** savoir si une IA comprend pourquoi une puce rate. On met une seule panne connue dans une puce, et l'IA devra la trouver
+en lisant les rapports. Avant de lui poser la question, il faut vérifier que la réponse est dans les rapports.
+**Fait :** 31 puces `gcd` (`diagnosis/faults.py`, `diagnosis/build.py`), dont 6 saines. `diagnosis/signs.py` les compare.
+**Résultat :**
+- Trace nette dans la marge à 2,5 ns : horloge trop rapide (-0,592 et -1,245 ns), tampons d'horloge trop faibles (-0,347),
+  retard d'horloge de l'extérieur oublié (-0,288), réparation coupée (-0,076 et -0,138).
+- L'outil s'arrête et donne la raison : 2 cas de couches, 2 de forme, 3 de remplissage. Trop facile pour une question.
+- Aucune trace : antennes non réparées, et le deuxième arbre d'horloge. Les deux puces ont les mêmes mesures que la saine.
+**Le hasard, mesuré :** trois puces saines presque pareilles ont de +0,016 à +0,040 ns de marge à 2,5 ns, et de +0,063 à +0,106 ns
+à 3 ns. Sur `gcd`, un écart de moins de 0,05 ns ne prouve donc rien.
+**Piège évité :** sans délais d'entrée, la puce rate de 0,037 ns. J'aurais pu accuser la panne. Mais c'est la taille du hasard : à
+3 ns, l'effet disparaît. La vraie trace est ailleurs, un avertissement au début : « 35 input ports missing set_input_delay ».
+**Leçon :** une cause ne se lit pas toujours dans la marge. Il faut donner à l'IA plusieurs rapports : contraintes, arbre d'horloge,
+réparation, routage.
+**Autre leçon :** à 3 ns, couper la réparation ne change rien du tout, car il n'y avait rien à réparer. Une panne sans effet n'est
+pas une question.
+**Vérifié / supposé :** `gcd` seulement. `riscv32i`, plus gros, est en cours.
+**Question pour réviser :** pourquoi faut-il fabriquer plusieurs puces saines avant d'accuser une panne ?
 **Avec mes mots :**
