@@ -50,7 +50,8 @@ Last update: 2026-12-29
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
-- Milestone 4: `riscv32i`, then `ibex`. Then the diagnosis benchmark (milestone 5).
+- Milestone 4: `ibex` (`riscv32i` is done). Then the diagnosis benchmark (milestone 5): a draft waits for the owner in
+  `docs/diagnosis-draft.md`. Nothing of it has been run.
 
 ## Test bench (2026-12-29)
 ```bash
