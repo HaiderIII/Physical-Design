@@ -43,6 +43,14 @@ Last update: 2026-12-29
   still running. The public site uses it, also live (`scripts/direct.py` in the site repo).
 - `scripts/drc_passes.sh`: where the DRC errors were after each routing pass, for a finished
   run. It routes a copy again and checks that the result is the same as in the run.
+- Hierarchical designs (2026-12-30). `scripts/run_blocks.sh` builds the blocks, then the top; `scripts/check_blocks.sh` runs
+  `drc`, `lvs` and `pins`. Results in `runs/blocks/`, containers `orfs_blocks_*` and `orfs_check_*`, separate from the trials.
+  - `gf180/uart-blocks`: one hardened block in a top. Timing and routing clean, no KLayout deck for DRC or LVS here.
+  - `sky130hd/noc2x2`: 2x2 network of a hardened `dynamic_node` router, 8 ns. Final result `runs/blocks/noc2x2_f`: router and
+    top both DRC 0 and LVS match, no slew or cap violation. Top checks: about 10 min (DRC), 28 min (LVS).
+  - Two traps on `sky130hd`: the platform's KLayout table draws block pins on datatype 16 only, so the top's wires touch
+    nothing (fixed in `run_blocks.sh`); the LVS deck ties VSS and VNB in the top cell only (extended in `check_blocks.sh`).
+  - The older tries `noc2x2*` in `runs/blocks/` are kept on purpose, the cahier refers to them.
 
 ## In progress (who, what, branch)
 - Claude, `main`: milestone 4, `ibex`. Published design first, then the number of trials, then the entrants.
@@ -52,10 +60,6 @@ Last update: 2026-12-29
   same commands again, they continue at the same place:
   `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
   and `random --trials 12 --seed 1`.
-
-- Claude, `main`: hierarchical designs, asked by the owner on 2026-12-30, next to the `ibex` contest. First the published
-  `gf180/uart-blocks` (one hardened block in a top), then a 2x2 network of four hardened `dynamic_node` routers on
-  `sky130hd`. Script `scripts/run_blocks.sh`, results in `runs/blocks/`, containers `orfs_blocks_*` and `orfs_check_*`: separate from the trials.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.

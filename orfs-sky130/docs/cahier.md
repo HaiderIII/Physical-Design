@@ -115,6 +115,11 @@ qu'il faut en retenir.
 - **NoC (network-on-chip) :** un petit réseau dans la puce. Des routeurs font passer les messages d'un bloc à l'autre.
 - **Flit :** un morceau de message, ici 64 bits. C'est ce qui avance d'un routeur à l'autre en une fois.
 - **Crédit :** une place libre chez le voisin. Un routeur n'envoie que s'il lui reste un crédit, donc rien ne se perd.
+- **Calque de repère (pin) :** dans le GDS de sky130, le type 16 dit seulement « ici, il y a un pin ». Le métal
+  fabriqué est sur le type 20. Un pin dessiné seulement sur le type 16 n'existe pas dans la vraie puce.
+- **Substrat (VNB) :** le silicium sous toutes les portes. Des cellules de prise (tap) le relient à la masse (VSS).
+- **FastRoute, CUGR :** deux algorithmes d'OpenROAD pour le plan de route (global routing).
+- **Contre-essai :** donner au contrôle une puce que l'on sait fausse, pour voir s'il la refuse.
 
 ## Journal
 
@@ -784,4 +789,42 @@ Un contrôle coupé n'est ni réussi ni raté : `scripts/check_blocks.sh` n'a pl
 qu'on lui a demandé.
 **Vérifié / supposé :** les essais ratés sont gardés dans `runs/blocks/noc2x2_5ns` et `runs/blocks/noc2x2_8ns_essai1`.
 **Question pour réviser :** pourquoi le temps d'un signal entre deux routeurs doit-il être partagé entre eux ?
+**Avec mes mots :**
+
+### 2026-12-30 - Le réseau 2x2 : un trou de métal, puis une puce juste (Claude)
+**But :** finir la grande puce et la contrôler vraiment : dessin (DRC) et circuit (LVS).
+
+**1. Le trou.** OpenROAD disait : 0 erreur, tous les fils reliés. Le LVS de la grande puce a dit non : chaque routeur n'avait
+que 3 connexions au lieu de 697. Sur le métal 3, le métal du routeur s'arrête à 588,34 um et le fil de la grande puce commence
+à 588,80 um. Entre les deux, il n'y a que le calque de repère du pin, qui n'est pas du métal.
+**Cause :** la table KLayout de sky130 dans ORFS écrit les pins seulement sur le type 16. Pour une puce seule, ça ne se voit pas.
+**Correction :** la même table, avec chaque pin aussi sur le type 20 (`scripts/run_blocks.sh`). Avant : 0 pin sur 693 en métal.
+Après : 693 sur 693. `scripts/check_pins.py` le vérifie en quelques secondes. La puce uart-blocks, en gf180, n'a pas ce défaut :
+32 sur 32.
+
+**2. Les signaux trop lents.** ~~Il manquait de la marge.~~ Faux, corrigé le 2026-12-30 : avec 20 % de marge, il y en a eu 6 au
+lieu de 3. La vraie cause : après le routage, l'outil ajoute des diodes d'antenne et refait le plan de ces fils. Avec CUGR,
+il ne trouvait plus de place et faisait de grands détours : environ 550 um pour 270 um. Plus aucune étape ne répare après.
+Autre fausse piste : poser 467 diodes plus tôt. Le routeur en a quand même ajouté 65, et il restait 9 dépassements.
+**Ce qui marche :** FastRoute au lieu de CUGR (0 dépassement). Une marge de 50 % marche aussi, mais elle ne fait que supporter
+les détours.
+
+**3. La masse et le substrat.** Avec les pins corrigés, le LVS disait encore non, pour une seule raison : dans le routeur, VSS et VNB
+étaient vus comme deux fils. La règle du contrôle ne les relie que dans la puce du haut. J'ai vérifié dans le dessin que le
+lien existe : 2 805 cellules de prise par routeur, chacune avec un contact entre le substrat et la masse. J'ai alors
+appliqué la même ligne aux blocs (`scripts/check_blocks.sh`).
+**Contre-essai :** avec cette règle, l'ancienne puce au trou est toujours refusée.
+
+**Résultat, version finale (`runs/blocks/noc2x2_f`), à 8 ns (125 MHz) :**
+- Routeur : 10 072 cellules, marge setup +0,079 ns, hold +0,494 ns, 0 signal trop lent, DRC 0, LVS identique.
+- Réseau : 1 316 x 1 325 um, 4 macros et 12 304 cellules, setup +1,530 ns, hold +0,858 ns, DRC 0, LVS identique.
+
+**Erreurs de ma part :** une limite de temps qui coupait les contrôles, un DRC « à plat » qui a manqué de mémoire (4 Go), et un script
+modifié pendant qu'il tournait (la fin s'est mal affichée, les journaux des contrôles sont complets).
+**Leçon :** « 0 erreur » veut dire « 0 erreur dans ce que l'outil regarde ». OpenROAD lit le LEF, le LVS lit le dessin final. Il
+faut les deux.
+**Vérifié / supposé :** un seul coin de température et de tension (typique). OpenROAD ne connaît pas la puissance des macros dans la
+grande puce : sa chute de tension ne les compte pas. Le DRC d'ORFS contrôle les métaux et la grille, pas les couches des
+transistors, qui viennent des cellules déjà vérifiées du PDK (supposé).
+**Question pour réviser :** pourquoi le DRC disait-il 0 erreur alors qu'il manquait du métal ?
 **Avec mes mots :**

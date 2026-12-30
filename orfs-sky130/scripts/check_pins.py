@@ -13,7 +13,9 @@ import sys
 
 import klayout.db as db
 
-METAL = {"li1": (67, 20), "met1": (68, 20), "met2": (69, 20), "met3": (70, 20), "met4": (71, 20), "met5": (72, 20)}
+# GDS layer and datatype of the real metal: SKY130, then GF180.
+METAL = {"li1": (67, 20), "met1": (68, 20), "met2": (69, 20), "met3": (70, 20), "met4": (71, 20), "met5": (72, 20),
+         "Metal1": (34, 0), "Metal2": (36, 0), "Metal3": (42, 0), "Metal4": (46, 0), "Metal5": (81, 0)}
 
 
 def pins(lef_path):
