@@ -889,3 +889,25 @@ lecture du premier rapport de ces puces.
 causes sont donnés dans la question, ce qui aide beaucoup.
 **Question pour réviser :** pourquoi un score de 22 sur 23 ne prouve-t-il presque rien ici ?
 **Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : un examen avec un faux corrigé (Claude)
+**But :** faire passer l'examen sur `riscv32i`, avec des règles figées avant de voir les puces.
+**Fait :** 13 puces `rv-*`, à 8 ns. 12 sont finies. `rv-full` (cœur rempli à 70 %) est coupée après une heure : le routeur avait encore
+24 000 erreurs.
+**Problème et cause :** ~~les puces `rv-healthy-a` et `rv-healthy-b` sont saines.~~ Faux, corrigé le 2026-12-30 : elles ratent de 0,254 et
+0,438 ns. Le chemin en cause va d'une entrée (`instr`) à une sortie (`aluout`), sans registre entre les deux. Les délais d'entrée et de
+sortie prennent 20 % de la période chacun. Il reste 60 % de 8 ns, donc 4,8 ns, et la logique en demande environ 5,05.
+J'avais choisi 8 ns sans fabriquer d'abord une puce saine. Le petit programme a répondu « horloge trop rapide » : il avait
+raison, et mon corrigé avait tort.
+**Correction :**
+- Les deux puces deviennent des cas « horloge trop rapide ». C'est un changement après coup, donc il est noté ici.
+- Les autres puces à 8 ns ont deux problèmes à la fois. Elles ne comptent pas. Elles serviront peut-être à une version plus dure.
+- Nouvel examen à 9 ns (`rv9-*`). Trois puces saines d'abord. Les pannes ne se fabriquent que si les trois sont valides.
+- `diagnosis/rules.py` et `diagnosis/evidence.py` ne changent pas. L'IA n'a encore rien lu de `riscv32i`.
+**Autre découverte :** le hasard est plus grand ici. Remplir un peu moins le cœur change la marge de 0,18 ns, contre moins de 0,05 ns
+sur `gcd`.
+**Leçon :** avant de noter les autres, il faut vérifier le corrigé. Une puce est saine parce qu'on l'a mesurée, pas parce qu'on n'y a
+rien changé.
+**Vérifié / supposé :** les marges viennent des rapports finaux. Que 9 ns suffise est une estimation, à mesurer.
+**Question pour réviser :** pourquoi un chemin d'une entrée à une sortie n'a-t-il que 60 % de la période ?
+**Avec mes mots :**
