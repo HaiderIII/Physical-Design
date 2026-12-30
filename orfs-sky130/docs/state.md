@@ -17,6 +17,8 @@ Last update: 2026-12-29
   Figures are drawn from the run reports and the PDK, not typed by hand.
   Colour rule: readability first (text contrast 7 or more). The style starts from the
   base colours published by SBB CFF FFS, without logo. The project has no link with SBB.
+- Whole notebook as a PDF: `scripts/cahier_notes.py` writes `docs/cahier-pdf/notes.pdf` from `docs/cahier.md` and checks that no
+  line is missing. Run it again after new entries. Do not edit the PDF or `notes.tex`.
 - `scripts/check_cahier.py` checks the PDF: formulas, PDK data, every number, contrast.
   It cannot check sentences without numbers; it lists what a human must read.
 - Page to follow the flow and compare runs: `scripts/flow_page.py`, see `docs/setup.md`.

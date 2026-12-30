@@ -851,3 +851,13 @@ pas une question.
 **Vérifié / supposé :** `gcd` seulement. `riscv32i`, plus gros, est en cours.
 **Question pour réviser :** pourquoi faut-il fabriquer plusieurs puces saines avant d'accuser une panne ?
 **Avec mes mots :**
+
+### 2026-12-30 - Le cahier entier en PDF (Claude)
+**But :** pouvoir lire toutes les notes sur papier ou sur un téléphone. Le PDF illustré `cahier.pdf` s'arrête au 29 décembre et
+ne parle que de `gcd`.
+**Fait :** `scripts/cahier_notes.py` transforme ce fichier en `docs/cahier-pdf/notes.pdf`, sans changer un mot. Il ajoute un
+sommaire, quelques images de puces, et des lignes vides pour écrire « Avec mes mots » à la main.
+**Contrôle :** le script relit le PDF et cherche chaque ligne du cahier dedans. Il s'arrête en erreur s'il en manque une.
+**Leçon :** une copie faite à la main vieillit. Une copie faite par un script se refait en une commande.
+**Question pour réviser :** quel fichier faut-il corriger en cas d'erreur, `cahier.md` ou `notes.pdf` ?
+**Avec mes mots :**

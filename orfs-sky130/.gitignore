@@ -8,3 +8,5 @@ docs/cahier-pdf/*.log
 docs/cahier-pdf/*.out
 docs/cahier-pdf/*.synctex.gz
 docs/cahier-pdf/*.toc
+# Written by scripts/cahier_notes.py
+docs/cahier-pdf/notes.tex
