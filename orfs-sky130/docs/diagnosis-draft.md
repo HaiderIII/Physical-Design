@@ -1,6 +1,6 @@
 # Diagnosis benchmark: draft (2026-12-30)
 
-A proposal for milestone 5. Not approved by the owner, nothing has been run. Numbers marked "to measure"
+Milestone 5. The owner approved starting it on 2026-12-30. Numbers marked "to measure"
 are unknown.
 
 ## Question

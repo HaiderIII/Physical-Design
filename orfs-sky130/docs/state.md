@@ -61,10 +61,13 @@ Last update: 2026-12-29
   `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
   and `random --trials 12 --seed 1`.
 
+- Claude, `main`: milestone 5, diagnosis benchmark, approved by the owner on 2026-12-30 (then PyTorch, other chips in
+  parallel). Choices made to start, open to change by the owner: `gcd` first, and the entrant cannot ask for more reports.
+  Step 1: build each faulty chip and check that the fault leaves a sign. Own containers and folder, next to `ibex`.
+
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
-- Milestone 4: `ibex` (`riscv32i` is done). Then the diagnosis benchmark (milestone 5): a draft waits for the owner in
-  `docs/diagnosis-draft.md`. Nothing of it has been run.
+- Milestone 4: `ibex` (`riscv32i` is done). The draft of milestone 5 is `docs/diagnosis-draft.md`.
 
 ## Test bench (2026-12-29)
 ```bash
