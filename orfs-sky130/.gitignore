@@ -1,4 +1,7 @@
 runs/
+.venv-torch/
+# Drawn by the lessons
+predictor/*.png
 
 # LaTeX build files
 docs/cahier-pdf/*.aux

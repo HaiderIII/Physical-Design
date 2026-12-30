@@ -125,6 +125,11 @@ qu'il faut en retenir.
 - **Référence simple (baseline) :** un concurrent facile à battre en apparence. Si une IA ne le bat pas, elle n'apporte rien ici.
 - **Exercice / examen (train / test) :** on règle une méthode sur des cas connus, puis on la juge sur des cas jamais vus.
 - **Fausse alerte :** dire qu'il y a une panne sur une puce saine.
+- **PyTorch :** une bibliothèque Python pour les modèles qui apprennent. Elle calcule les gradients toute seule.
+- **Tenseur :** une liste ou un tableau de nombres, sur lequel on calcule d'un seul coup.
+- **Erreur (loss) :** un seul nombre qui dit à quel point le modèle se trompe. Apprendre, c'est le faire baisser.
+- **Gradient :** pour chaque nombre à apprendre, il dit dans quel sens l'erreur monte, et à quelle vitesse.
+- **Pas (learning rate) :** la taille de la correction à chaque tour. Trop petit, c'est lent. Trop grand, les nombres explosent.
 
 ## Journal
 
@@ -958,4 +963,20 @@ un problème pour lequel je n'avais pas écrit de seuil.
 par le premier examen raté. La liste des causes est donnée dans la question, ce qui aide les deux.
 **Suite possible, plus dure :** deux pannes à la fois (9 puces `rv-*` sont déjà prêtes), ou une question sans liste de causes.
 **Question pour réviser :** deux concurrents ont 16 sur 18. Pourquoi faut-il quand même regarder lesquelles ils ratent ?
+**Avec mes mots :**
+
+### 2026-12-30 - PyTorch, leçon 1 : préparer une droite qui apprend (Claude)
+**But :** apprendre PyTorch sur nos propres puces. Faiz écrit le code du modèle, Claude explique et corrige.
+**Fait :**
+- `predictor/data.py` lit les essais `gcd` déjà faits et écrit `predictor/gcd.csv` : 94 puces aux réglages tous différents. 75 servent à
+  apprendre, 19 sont cachées pour l'examen. Le partage dépend des réglages seulement : il ne change pas si on relance.
+- `predictor/lecon1.py` a trois trous à remplir et vérifie chacun. `predictor/lecon1.md` explique la leçon.
+- PyTorch est installé dans `.venv-torch`, à part. Le concours `ibex` utilise `.venv`, on n'y touche pas.
+**Essais du contrôle :** les erreurs classiques donnent chacune un message clair (trou vide, gradient oublié, mauvais signe, `b` oublié).
+Deux messages étaient mauvais et sont corrigés : gradient oublié (erreur Python obscure) et pas trop grand (le signe était accusé).
+**Repère :** avec des réponses justes, gardées hors du dépôt, la droite se trompe de 0,098 ns en moyenne sur les puces cachées.
+Répondre toujours la moyenne se trompe de 0,225 ns. Le verdict valide ou non est bon pour 13 puces cachées sur 19.
+**Leçon :** toujours comparer un modèle à une réponse bête. Dire « valide » à chaque fois donne déjà 11 sur 19.
+**Vérifié / supposé :** les nombres sont mesurés sur ce PC. 19 puces cachées, c'est peu : une ou deux de plus ne prouvent rien.
+**Question pour réviser :** pourquoi cache-t-on 19 puces au modèle ?
 **Avec mes mots :**

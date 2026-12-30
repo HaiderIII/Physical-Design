@@ -2,7 +2,7 @@
 
 Update this file in the same commit as the work it describes.
 
-Last update: 2026-12-29
+Last update: 2026-12-30
 
 ## Done
 - ORFS image chosen and pinned, run script written and adapted for Linux.
@@ -70,6 +70,9 @@ Last update: 2026-12-29
   same commands again, they continue at the same place:
   `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
   and `random --trials 12 --seed 1`.
+- PyTorch lessons in `predictor/` (since 2026-12-30): a small model that guesses the slack of a chip from the trials already done.
+  **The owner writes the model code.** Do not fill the holes marked « À TOI » in `predictor/lecon1.py`, and do not commit a solution
+  in their place. Explain and correct only. Environment: `.venv-torch`, see `predictor/lecon1.md`.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
