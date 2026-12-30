@@ -10,7 +10,7 @@ import sys
 from diagnosis.build import OUT
 from diagnosis.faults import CASES
 
-BASE = "sky130hd/gcd/base"
+DESIGN = {case.id: case.design for case in CASES}
 COLUMNS = {  # title -> key of metadata.json
     "setup": "finish__timing__setup__ws", "hold": "finish__timing__hold__ws", "setup_cts": "cts__timing__setup__ws",
     "skew": "finish__clock__skew__setup", "slew": "finish__timing__drv__max_slew", "cap": "finish__timing__drv__max_cap",
@@ -24,9 +24,10 @@ def read(case_id):
     folder = OUT / case_id
     log = (folder / "run.log").read_text(errors="replace") if (folder / "run.log").exists() else ""
     end = re.search(r"\n== exit (\S+)\s*$", log)
-    path = folder / "reports" / BASE / "metadata.json"
+    reports = folder / "reports" / "sky130hd" / DESIGN[case_id] / "base"
+    path = reports / "metadata.json"
     data = json.loads(path.read_text()) if path.exists() else {}
-    count = folder / "reports" / BASE / "6_drc_count.rpt"
+    count = reports / "6_drc_count.rpt"
     errors = [line.strip() for line in log.splitlines() if re.match(r"\s*\[ERROR|Error:", line)]
     return {"exit": end[1] if end else "running" if log else "waiting", "data": data, "klayout": count.read_text().strip() if count.exists() else "-", "errors": errors}
 
@@ -36,15 +37,15 @@ def show(value):
 
 
 def table():
-    print(f"{'case':10} {'exit':>7} " + " ".join(f"{t:>9}" for t in COLUMNS) + "   klayout  error")
+    print(f"{'case':13} {'exit':>7} " + " ".join(f"{t:>9}" for t in COLUMNS) + "   klayout  error")
     for case in CASES:
         run = read(case.id)
-        print(f"{case.id:10} {run['exit']:>7} " + " ".join(f"{show(run['data'].get(k)):>9}" for k in COLUMNS.values())
+        print(f"{case.id:13} {run['exit']:>7} " + " ".join(f"{show(run['data'].get(k)):>9}" for k in COLUMNS.values())
               + f"   {run['klayout']:>7}  {(run['errors'] or [''])[0][:110]}")
 
 
 def differences(case_id):
-    healthy, chip = read("healthy-a")["data"], read(case_id)["data"]
+    healthy, chip = read("rv-healthy-a" if DESIGN[case_id] == "riscv32i" else "healthy-a")["data"], read(case_id)["data"]
     for key in sorted(set(healthy) | set(chip)):
         a, b = healthy.get(key), chip.get(key)
         if a != b and not re.search(r"runtime|cpu|mem|time__|__version|date|uuid", key):

@@ -14,7 +14,8 @@ class Case:
     fault: str
     clock_ns: float = CLOCK_NS
     settings: dict = field(default_factory=dict)  # ORFS settings changed for this chip
-    drop_sdc: str = ""  # lines of the SDC that start with this text are removed
+    drop_sdc: str = ""  # the line of the SDC that starts with this text is removed
+    design: str = "gcd"
 
 
 CASES = [
@@ -35,4 +36,37 @@ CASES = [
     Case("antenna-a", "antenna_repair_off", settings={"SKIP_ANTENNA_REPAIR": "1", "SKIP_ANTENNA_REPAIR_POST_DRT": "1"}),
     Case("inputs-a", "input_delays_missing", drop_sdc="set_input_delay"),
     Case("latency-a", "io_latency_missing", drop_sdc="set_clock_latency 0.290 [get_clocks $clk_io_name]"),
+    # Second round. The first one showed: layers, shape and full stopped with an error that gives the answer;
+    # tree-b and antenna-a changed nothing; inputs-a failed by less than what chance alone may do.
+    Case("healthy-c", "none", settings={"CORE_UTILIZATION": "36"}),  # how much does a harmless change move the slack?
+    Case("healthy-d", "none", settings={"CORE_UTILIZATION": "40"}),
+    Case("healthy-e", "none", clock_ns=3.0, settings={"CORE_UTILIZATION": "36"}),
+    Case("healthy-f", "none", clock_ns=3.0, settings={"CORE_UTILIZATION": "40"}),
+    Case("inputs-b", "input_delays_missing", clock_ns=3.0, drop_sdc="set_input_delay"),
+    Case("latency-b", "io_latency_missing", clock_ns=3.0, drop_sdc="set_clock_latency 0.290 [get_clocks $clk_io_name]"),
+    Case("repair-c", "repair_off", clock_ns=3.0, settings={"SKIP_CTS_REPAIR_TIMING": "1", "SKIP_INCREMENTAL_REPAIR": "1"}),
+    Case("tree-c", "bad_clock_tree", clock_ns=3.0, settings={"CTS_BUF_LIST": "sky130_fd_sc_hd__clkbuf_1"}),
+    Case("layers-c", "too_few_layers", settings={"MAX_ROUTING_LAYER": "met4"}),
+    Case("layers-d", "too_few_layers", settings={"MAX_ROUTING_LAYER": "met3", "MIN_CLK_ROUTING_LAYER": "met2"}),
+    Case("shape-c", "core_too_long", settings={"CORE_ASPECT_RATIO": "3"}),
+    Case("shape-d", "core_too_long", settings={"CORE_ASPECT_RATIO": "0.33"}),
+    Case("full-c", "core_too_full", settings={"CORE_UTILIZATION": "55"}),
+    Case("full-d", "core_too_full", settings={"CORE_UTILIZATION": "65"}),
+    # riscv32i, larger: wires long enough for antennas, more than 1000 registers. Its published SDC has a real fault
+    # (input delays never applied): build.py repairs it for every chip, and "rv-inputs" removes the delays again.
+    *(Case(f"rv-{name}", fault, clock_ns=clock, design="riscv32i", **changes) for name, fault, clock, changes in [
+        ("healthy-a", "none", 8.0, {}),
+        ("healthy-b", "none", 8.0, {"settings": {"CORE_UTILIZATION": "42"}}),
+        ("clock", "clock_too_fast", 5.0, {}),
+        ("repair", "repair_off", 8.0, {"settings": {"SKIP_CTS_REPAIR_TIMING": "1", "SKIP_INCREMENTAL_REPAIR": "1"}}),
+        ("tree-a", "bad_clock_tree", 8.0, {"settings": {"CTS_BUF_LIST": "sky130_fd_sc_hd__clkbuf_1"}}),
+        ("tree-b", "bad_clock_tree", 8.0, {"settings": {"CTS_CLUSTER_SIZE": "200", "CTS_CLUSTER_DIAMETER": "500"}}),
+        ("layers", "too_few_layers", 8.0, {"settings": {"MAX_ROUTING_LAYER": "met4"}}),
+        ("shape-a", "core_too_long", 8.0, {"settings": {"CORE_ASPECT_RATIO": "4"}}),
+        ("shape-b", "core_too_long", 8.0, {"settings": {"CORE_ASPECT_RATIO": "0.15"}}),
+        ("full", "core_too_full", 8.0, {"settings": {"CORE_UTILIZATION": "70"}}),
+        ("antenna", "antenna_repair_off", 8.0, {"settings": {"SKIP_ANTENNA_REPAIR": "1", "SKIP_ANTENNA_REPAIR_POST_DRT": "1"}}),
+        ("inputs", "input_delays_missing", 8.0, {"drop_sdc": "set_input_delay"}),
+        ("latency", "io_latency_missing", 8.0, {"drop_sdc": "set_clock_latency 0.775 [get_clocks $clk_io_name]"}),
+    ]),
 ]
