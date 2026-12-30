@@ -80,9 +80,13 @@ CASES = [
     # estimated slack is just above zero, then the real wires cost a little more. Neither sound nor clearly a clock problem.
     *(Case(f"rv9-healthy-{name}", "none", clock_ns=9.0, settings=settings, design="riscv32i", also="no_reserve") for name, settings in [
         ("a", {}), ("b", {"CORE_UTILIZATION": "42"}), ("c", {"CORE_UTILIZATION": "40"})]),
-    # Third exam: 9 ns, and every chip is repaired with a reserve of 0.2 ns. The three sound chips are built and checked first.
-    *(Case(f"rvm-{name}", fault, clock_ns=9.0, design="riscv32i", drop_sdc=changes.get("drop_sdc", ""),
-           settings={"SETUP_SLACK_MARGIN": "0.2", **changes.get("settings", {})}) for name, fault, changes in [
+    # Third exam, 9 ns and a reserve of 0.2 ns: again only the sound chips. a and b are valid, c fails by 0.04 ns. The tool could not
+    # reach the reserve (0.12 to 0.16 ns), and the real wires cost up to 0.16 ns.
+    *(Case(f"rvm-healthy-{name}", "none", clock_ns=9.0, design="riscv32i", also=also, settings={"SETUP_SLACK_MARGIN": "0.2", **settings})
+      for name, also, settings in [("a", "", {}), ("b", "", {"CORE_UTILIZATION": "42"}), ("c", "no_reserve", {"CORE_UTILIZATION": "40"})]),
+    # Fourth exam: 10 ns and a reserve of 0.3 ns, for every chip. The three sound chips are built and checked first.
+    *(Case(f"rvx-{name}", fault, clock_ns=10.0, design="riscv32i", drop_sdc=changes.get("drop_sdc", ""),
+           settings={"SETUP_SLACK_MARGIN": "0.3", **changes.get("settings", {})}) for name, fault, changes in [
         ("healthy-a", "none", {}),
         ("healthy-b", "none", {"settings": {"CORE_UTILIZATION": "42"}}),
         ("healthy-c", "none", {"settings": {"CORE_UTILIZATION": "40"}}),

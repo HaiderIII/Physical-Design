@@ -926,3 +926,15 @@ réserve. Le réglage est le même pour toutes les puces, saines ou non : il n'a
 **Vérifié / supposé :** les marges sont mesurées. Que 0,2 ns suffise est supposé, les puces sont en cours.
 **Question pour réviser :** pourquoi une horloge plus lente ne donne-t-elle pas forcément plus de marge à la fin ?
 **Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : deux puces saines sur trois ne suffisent pas (Claude)
+**But :** vérifier que 0,2 ns de réserve suffit à 9 ns.
+**Fait :** `rvm-healthy-a`, `-b` et `-c`. Marges finales : +0,038, +0,040 et -0,042 ns. ~~0,2 ns suffit.~~ Faux, corrigé le 2026-12-30.
+**Problème et cause :** l'outil n'atteint pas la réserve demandée. Après la dernière réparation, il a 0,159, 0,139 et 0,118 ns. Puis les vrais
+fils coûtent 0,10 à 0,16 ns. À 9 ns, la logique est donc encore trop serrée.
+**Choix :** ne pas retirer la troisième puce pour « réussir ». On passe à 10 ns, avec 0,3 ns de réserve (`rvx-*`).
+**Leçon :** la réserve doit être plus grande que l'erreur de l'estimation, et l'horloge doit laisser la place de l'atteindre.
+**Vérifié / supposé :** les trois puces sont mesurées. À 10 ns, le risque est que certaines pannes ne fassent plus de mal. Elles seront alors
+comptées à part.
+**Question pour réviser :** pourquoi serait-ce une erreur de garder seulement les deux puces qui passent ?
+**Avec mes mots :**

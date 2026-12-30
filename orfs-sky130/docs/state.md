@@ -67,8 +67,9 @@ Last update: 2026-12-29
   parallel). Choices made to start, open to change by the owner: `gcd` first, and the entrant cannot ask for more reports.
   `gcd` done (23 chips): simple program 22 right, LLM 20, its 3 misses are faults that do no harm. `diagnosis/rules.py` is frozen
   since `7a9568f`, before any `riscv32i` report: do not change it. The first `riscv32i` exam (`rv-*`, 8 ns) was wrong: its
-  sound chips fail timing. At 9 ns (`rv9-*`) they still fail by a few hundredths. Third one:
-  9 ns and `SETUP_SLACK_MARGIN=0.2` (`rvm-*`), three sound chips first (`diagnosis/sound.py`), being built. When it is done, run
+  sound chips fail timing. At 9 ns (`rv9-*`) they still fail by a few hundredths. Third one, 9 ns and a reserve of 0.2 ns
+  (`rvm-*`): one of three still fails. Fourth: 10 ns and `SETUP_SLACK_MARGIN=0.3` (`rvx-*`), three sound chips first
+  (`diagnosis/sound.py`), being built. When it is done, run
   `python3 -m diagnosis.quiz rules riscv32i`, then `... quiz llm riscv32i`. The LLM has not seen any `riscv32i` chip yet.
   Step 1: build each faulty chip and check that the fault leaves a sign. Own containers and folder, next to `ibex`.
 
