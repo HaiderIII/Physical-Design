@@ -911,3 +911,18 @@ rien changé.
 **Vérifié / supposé :** les marges viennent des rapports finaux. Que 9 ns suffise est une estimation, à mesurer.
 **Question pour réviser :** pourquoi un chemin d'une entrée à une sortie n'a-t-il que 60 % de la période ?
 **Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : une réserve pour les vrais fils (Claude)
+**But :** obtenir trois puces `riscv32i` vraiment saines, avant de fabriquer les pannes.
+**Fait :** `rv9-healthy-a`, `-b` et `-c`, à 9 ns. ~~9 ns suffisent.~~ Faux, corrigé le 2026-12-30 : elles ratent de 0,090, 0,054 et 0,018 ns. Le
+contrôle a arrêté la chaîne, donc aucune panne n'a été fabriquée pour rien.
+**Problème et cause :** l'outil répare jusqu'à une marge estimée juste au-dessus de zéro : 0,004, 0,026 et 0,038 ns. Puis les vrais fils
+coûtent un peu plus que l'estimation. C'est le piège déjà vu sur `riscv32i` le même jour.
+**Correction :** troisième examen (`rvm-*`), à 9 ns, avec `SETUP_SLACK_MARGIN=0.2`. L'outil continue donc de réparer jusqu'à 0,2 ns de
+réserve. Le réglage est le même pour toutes les puces, saines ou non : il n'aide pas à deviner la panne.
+**Outil :** `diagnosis/sound.py` dit si une puce est saine. Essai sur des cas connus : il accepte les six puces saines de `gcd` et refuse
+`rv9-healthy-c`.
+**Leçon :** ralentir l'horloge ne donne pas de réserve, car l'outil s'arrête dès que ça passe. Il faut lui demander la réserve.
+**Vérifié / supposé :** les marges sont mesurées. Que 0,2 ns suffise est supposé, les puces sont en cours.
+**Question pour réviser :** pourquoi une horloge plus lente ne donne-t-elle pas forcément plus de marge à la fin ?
+**Avec mes mots :**
