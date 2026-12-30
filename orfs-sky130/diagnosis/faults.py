@@ -16,7 +16,20 @@ class Case:
     settings: dict = field(default_factory=dict)  # ORFS settings changed for this chip
     drop_sdc: str = ""  # the line of the SDC that starts with this text is removed
     design: str = "gcd"
+    also: str = ""  # a second problem, found after the build: the chip is no longer a question with one answer
 
+
+RISCV32I_FAULTS = [
+    ("repair", "repair_off", {"settings": {"SKIP_CTS_REPAIR_TIMING": "1", "SKIP_INCREMENTAL_REPAIR": "1"}}),
+    ("tree-a", "bad_clock_tree", {"settings": {"CTS_BUF_LIST": "sky130_fd_sc_hd__clkbuf_1"}}),
+    ("tree-b", "bad_clock_tree", {"settings": {"CTS_CLUSTER_SIZE": "200", "CTS_CLUSTER_DIAMETER": "500"}}),
+    ("layers", "too_few_layers", {"settings": {"MAX_ROUTING_LAYER": "met4"}}),
+    ("shape-a", "core_too_long", {"settings": {"CORE_ASPECT_RATIO": "4"}}),
+    ("shape-b", "core_too_long", {"settings": {"CORE_ASPECT_RATIO": "0.15"}}),
+    ("antenna", "antenna_repair_off", {"settings": {"SKIP_ANTENNA_REPAIR": "1", "SKIP_ANTENNA_REPAIR_POST_DRT": "1"}}),
+    ("inputs", "input_delays_missing", {"drop_sdc": "set_input_delay"}),
+    ("latency", "io_latency_missing", {"drop_sdc": "set_clock_latency 0.775 [get_clocks $clk_io_name]"}),
+]
 
 CASES = [
     Case("healthy-a", "none"),
@@ -53,20 +66,22 @@ CASES = [
     Case("full-c", "core_too_full", settings={"CORE_UTILIZATION": "55"}),
     Case("full-d", "core_too_full", settings={"CORE_UTILIZATION": "65"}),
     # riscv32i, larger: wires long enough for antennas, more than 1000 registers. Its published SDC has a real fault
-    # (input delays never applied): build.py repairs it for every chip, and "rv-inputs" removes the delays again.
-    *(Case(f"rv-{name}", fault, clock_ns=clock, design="riscv32i", **changes) for name, fault, clock, changes in [
-        ("healthy-a", "none", 8.0, {}),
-        ("healthy-b", "none", 8.0, {"settings": {"CORE_UTILIZATION": "42"}}),
-        ("clock", "clock_too_fast", 5.0, {}),
-        ("repair", "repair_off", 8.0, {"settings": {"SKIP_CTS_REPAIR_TIMING": "1", "SKIP_INCREMENTAL_REPAIR": "1"}}),
-        ("tree-a", "bad_clock_tree", 8.0, {"settings": {"CTS_BUF_LIST": "sky130_fd_sc_hd__clkbuf_1"}}),
-        ("tree-b", "bad_clock_tree", 8.0, {"settings": {"CTS_CLUSTER_SIZE": "200", "CTS_CLUSTER_DIAMETER": "500"}}),
-        ("layers", "too_few_layers", 8.0, {"settings": {"MAX_ROUTING_LAYER": "met4"}}),
-        ("shape-a", "core_too_long", 8.0, {"settings": {"CORE_ASPECT_RATIO": "4"}}),
-        ("shape-b", "core_too_long", 8.0, {"settings": {"CORE_ASPECT_RATIO": "0.15"}}),
-        ("full", "core_too_full", 8.0, {"settings": {"CORE_UTILIZATION": "70"}}),
-        ("antenna", "antenna_repair_off", 8.0, {"settings": {"SKIP_ANTENNA_REPAIR": "1", "SKIP_ANTENNA_REPAIR_POST_DRT": "1"}}),
-        ("inputs", "input_delays_missing", 8.0, {"drop_sdc": "set_input_delay"}),
-        ("latency", "io_latency_missing", 8.0, {"drop_sdc": "set_clock_latency 0.775 [get_clocks $clk_io_name]"}),
+    # (input delays never applied): build.py repairs it for every chip, and "inputs" removes the delays again.
+    # First exam, wrong: at 8 ns the two chips meant to be sound fail by 0.25 and 0.44 ns. A path from an input to an output has
+    # 60 % of the period, 4.8 ns, and needs about 5.05. So their real problem is the clock, and the others have two problems.
+    *(Case(f"rv-{name}", fault, clock_ns=clock, design="riscv32i", also=also, **changes) for name, fault, clock, also, changes in [
+        ("healthy-a", "clock_too_fast", 8.0, "", {}),
+        ("healthy-b", "clock_too_fast", 8.0, "", {"settings": {"CORE_UTILIZATION": "42"}}),
+        ("clock", "clock_too_fast", 5.0, "", {}),
+        *((name, fault, 8.0, "clock_too_fast", changes) for name, fault, changes in RISCV32I_FAULTS),
+        ("full", "core_too_full", 8.0, "clock_too_fast", {"settings": {"CORE_UTILIZATION": "70"}}),
+    ]),
+    # Second exam, at 9 ns. The three sound chips are built and checked before the others.
+    *(Case(f"rv9-{name}", fault, clock_ns=9.0, design="riscv32i", **changes) for name, fault, changes in [
+        ("healthy-a", "none", {}),
+        ("healthy-b", "none", {"settings": {"CORE_UTILIZATION": "42"}}),
+        ("healthy-c", "none", {"settings": {"CORE_UTILIZATION": "40"}}),
+        *RISCV32I_FAULTS,
+        ("full", "core_too_full", {"settings": {"CORE_UTILIZATION": "60"}}),
     ]),
 ]

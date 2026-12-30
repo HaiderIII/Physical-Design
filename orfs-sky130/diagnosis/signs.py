@@ -45,7 +45,7 @@ def table():
 
 
 def differences(case_id):
-    healthy, chip = read("rv-healthy-a" if DESIGN[case_id] == "riscv32i" else "healthy-a")["data"], read(case_id)["data"]
+    healthy, chip = read("healthy-a" if DESIGN[case_id] == "gcd" else case_id.split("-")[0] + "-healthy-a")["data"], read(case_id)["data"]
     for key in sorted(set(healthy) | set(chip)):
         a, b = healthy.get(key), chip.get(key)
         if a != b and not re.search(r"runtime|cpu|mem|time__|__version|date|uuid", key):

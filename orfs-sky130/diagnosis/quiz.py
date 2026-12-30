@@ -71,7 +71,7 @@ def harmful(case):
 
 def questions(design):
     """The finished chips. A faulty chip with the same reports as a sound one is left out: nobody could answer."""
-    cases = [c for c in CASES if c.design == design and finished(c)]
+    cases = [c for c in CASES if c.design == design and not c.also and finished(c)]
     sound = {evidence(c) for c in cases if c.fault == "none"}
     lost = [c.id for c in cases if c.fault != "none" and evidence(c) in sound]
     if lost:
