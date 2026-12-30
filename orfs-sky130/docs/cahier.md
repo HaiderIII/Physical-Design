@@ -705,3 +705,19 @@ méthode. Il faut regarder comment il est arrivé.
 si l'ordre resterait le même une autre fois.
 **Question pour réviser :** pourquoi fallait-il décider la deuxième vérification avant de la lancer ?
 **Avec mes mots :**
+
+### 2026-12-30 - La première puce ibex (Claude)
+**But :** voir si le flow marche sur ibex, un processeur plus grand, et combien de temps il prend.
+**Fait :** t0154, avec les réglages publiés par ORFS et une horloge de 8 ns. Avant, il a fallu corriger notre
+script : les sources d'ibex sont dans un dossier qui porte un autre nom (`ibex_sv`).
+**Résultat :** 23 minutes, 2,2 Go de mémoire au maximum, aucune erreur DRC. La puce est trop lente de
+0,232 ns : elle n'est pas valide. Il y a 643 mm de fils, contre 266 mm pour riscv32i.
+**Problème et cause :** après le routage global, il ne manquait que 0,029 ns. Les vrais fils ont coûté 0,203 ns de
+plus. C'est le même piège que sur riscv32i : l'estimation est trop optimiste.
+**Leçon :** avant de comparer, il faut vérifier que les règles permettent au moins de refaire la puce publiée. Les
+plages d'ORFS ne le permettaient pas : 9 ns au minimum, alors que son horloge est de 8 ns.
+**Décidé :** 12 essais par concurrent. Il faut environ 19 heures pour les quatre, donc plus d'une nuit.
+**Vérifié / supposé :** les mesures sont dans le journal. Une seule puce ibex : on ne sait pas encore si le temps
+reste le même avec une autre horloge.
+**Question pour réviser :** pourquoi l'estimation avant le routage détaillé peut-elle se tromper ?
+**Avec mes mots :**

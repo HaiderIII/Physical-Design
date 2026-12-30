@@ -384,12 +384,12 @@ Reading:
 - **Correction:** the real wires do not always cost time. From the last estimate to the final slack, the change goes
   from -0.241 to +0.078 ns, median -0.032 ns. The "9 to 242 ps more" above was for the first 16 chips only.
 
-## ibex, fastest chip: draft of the rules (2026-12-29, nothing has been run)
+## ibex, fastest chip: the rules (draft 2026-12-29, fixed 2026-12-30 before the first entrant)
 A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files read in the pinned image.
 - Published design: clock 8.0 ns, utilization 50, density add-on 0.25, cluster size 20.
 - **Two published values are outside the ranges ORFS publishes for the same design**: the tuner explores
   the clock from 9 to 16 ns and the density add-on from 0 to 0.2. With these ranges an entrant could not
-  even repeat the published design. Proposed: clock 4.0 to 16.0 ns (half the published clock, up to the end
+  even repeat the published design. Ranges used: clock 4.0 to 16.0 ns (half the published clock, up to the end
   of the ORFS range), density add-on 0 to 0.25, utilization 20 to 50, cluster 10 to 200.
 - The SDC uses `all_inputs -no_clocks`: the inputs get a delay, unlike `riscv32i`.
 - Ready on the branch `ibex-speed` (38 tests pass, hashes checked in the image for the three designs, no chip run).
@@ -397,8 +397,17 @@ A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files re
   - `scripts/run_orfs.sh` hashes `designs/src/$DESIGN`, but the sources of ibex are in `designs/src/ibex_sv`;
   - ibex has its own `fastroute.tcl`: hash it too, the config hash covers `config.mk` only;
   - task `ibex-speed`, its ranges, and tests.
-- Run time and memory are unknown. Same method as before: one published run first, then the number of
-  trials, written here before the first entrant.
+- Goal, verdict, score, question to the LLM and code of the entrants as for `riscv32i-speed`. Limit: 3 h per trial.
+
+Published design, t0154 (2026-12-30), 8.0 ns: infeasible. Setup slack -0.232 ns, hold +0.413 ns, 0 DRC in the
+router and in KLayout, core 256926 um2, 643 mm of wires. 23 min, of which 3 min 24 s of KLayout DRC. Peak
+memory of the container: 2.2 GB. After global routing 0.029 ns were missing; the real wires cost 0.203 ns more.
+
+Budget, fixed before the first entrant: **12 trials each**, as for `riscv32i`. Order: LLM, bisection, TPE (seed 1,
+5 random then 7 chosen), random (seed 1). The LLM goes first only because it uses the subscription, which is
+free at night; no entrant sees the others. 12 trials take about 4 h 40, the four entrants about 19 h: this will not fit
+in one night. An entrant that has started finishes its 12 trials, even if the computer stops in between. No
+ranking before all four are done. t0154 belongs to nobody, and no entrant is told about it.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
