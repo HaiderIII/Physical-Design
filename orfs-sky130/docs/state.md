@@ -46,7 +46,10 @@ Last update: 2026-12-29
 
 ## In progress (who, what, branch)
 - Claude, `main`: milestone 4, `ibex`. Published design first, then the number of trials, then the entrants.
-  `riscv32i` is done.
+  `riscv32i` is done. **Paused by the owner on 2026-12-30 at 06:40.** The LLM has played 4 of its 12 trials (t0155 to
+  t0158, best 10.8 ns). t0159 was stopped by hand: it is logged as interrupted and does not count. Nothing is
+  running. To resume at the same place, with the answer already given for this trial:
+  `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then bisection, TPE and random as in the rules.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
