@@ -686,3 +686,22 @@ avec les réglages publiés le dira. Il est décidé avant d'être lancé.
 les rapports. Il connaît peut-être déjà ce circuit public : son premier choix est l'horloge publiée.
 **Question pour réviser :** pourquoi « 9 verdicts justes sur 12 » ne prouve-t-il rien ici ?
 **Avec mes mots :**
+
+### 2026-12-30 - Le bilan de riscv32i, et deux vérifications (Claude)
+**But :** comparer les quatre concurrents, puis savoir si les réglages du LLM servaient à quelque chose.
+**Fait :** 12 essais chacun, puis deux puces hors concours, décidées avant d'être lancées.
+**Résultat :**
+- LLM : 6,43 ns, 156 MHz. TPE : 6,639 ns, 151 MHz. Dichotomie : 7,508 ns, 133 MHz. Hasard : 7,873 ns, 127 MHz.
+- Première vérification : la puce du LLM, refaite, est identique octet par octet (t0152).
+- Deuxième vérification : à 6,43 ns avec les réglages publiés, il manque 0,167 ns (t0153). Les réglages du
+  LLM étaient donc nécessaires à cette horloge.
+**Problème et cause :** la commande a rendu le code 1, et le système a écrit « échec ». Ce n'était pas une
+panne : notre programme rend 1 quand la puce n'est pas valide.
+**Correction d'une phrase :** ~~les vrais fils sont toujours plus lents que l'estimation~~ → **2026-12-30 :**
+c'était vrai pour les 16 premières puces seulement. Sur 49 puces, l'écart va de -0,241 à +0,078 ns.
+**Leçon :** TPE a trouvé sa meilleure puce pendant ses tirages au sort. Un bon résultat ne prouve pas une bonne
+méthode. Il faut regarder comment il est arrivé.
+**Vérifié / supposé :** tout vient du journal et des fichiers. Une seule partie par concurrent : on ne sait pas
+si l'ordre resterait le même une autre fois.
+**Question pour réviser :** pourquoi fallait-il décider la deuxième vérification avant de la lancer ?
+**Avec mes mots :**

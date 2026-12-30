@@ -45,8 +45,8 @@ Last update: 2026-12-29
   run. It routes a copy again and checks that the result is the same as in the run.
 
 ## In progress (who, what, branch)
-- Claude, `main`: milestone 4, `riscv32i`. Published design first, then the number of trials, then the
-  four entrants.
+- Claude, `main`: milestone 4, `ibex`. Published design first, then the number of trials, then the entrants.
+  `riscv32i` is done.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
@@ -328,7 +328,7 @@ Best valid chip: t0113, 7.508 ns (133 MHz), setup +0.156 ns.
 
 ### LLM on riscv32i: done (t0116 to t0127, 2026-12-30, one run)
 Best valid chip: t0127, 6.43 ns (156 MHz), setup +0.007 ns, utilization 42, density add-on 0.1, cluster 100.
-Bisection has 7.508 ns (133 MHz). Random and TPE are still playing.
+Bisection has 7.508 ns (133 MHz).
 
 | Trial | Clock | Utilization | Density add-on | Cluster | Verdict | Setup slack | Predicted |
 |---|---|---|---|---|---|---|---|
@@ -353,11 +353,36 @@ What this shows, and what it does not:
 - It started at the published clock, 6.0 ns. The model may know this public design. Nobody told it.
 - It named the limiting path early (register file, ALU carry chain, output `aluout`), and that the output
   delay takes 20 % of the period. All 55 instance names it quotes are in the reports. Its causes were not graded.
-- Not known: whether its settings help, or only its clock.
+- Whether its settings help, or only its clock: see the second check below.
 
 Two runs decided now, before they start, after all entrants, outside the comparison (entrant `check`):
 1. repeat the best chip of the four entrants, to compare DEF and netlist byte for byte;
 2. published settings at 6.43 ns, the clock of t0127. If valid, the settings of the LLM were not needed.
+
+### riscv32i: final table (2026-12-30, 48 trials, 5.3 h of runs)
+| Entrant | Best valid | Found at trial | Valid of 12 |
+|---|---|---|---|
+| LLM, one run | 6.430 ns, 156 MHz (t0127) | 12 | 3 |
+| TPE, seed 1 | 6.639 ns, 151 MHz (t0142) | 3 | 7 |
+| Bisection | 7.508 ns, 133 MHz (t0113) | 10 | 9 |
+| Random, seed 1 | 7.873 ns, 127 MHz (t0134) | 7 | 7 |
+
+All 24 infeasible trials (22 of the entrants, t0103 and t0153) fail on setup timing. DRC is 0 everywhere.
+
+The two checks decided in advance:
+1. t0152 repeats t0127: same DEF and netlist, byte for byte.
+2. t0153, published settings at 6.43 ns: infeasible, -0.167 ns, against +0.007 ns with the settings of the LLM.
+   So at this clock its settings were needed. One clock, one run.
+
+Reading:
+- The best chip of TPE is its 3rd trial, one of the 5 drawn at random. None of its 7 chosen trials beat it, as on
+  `gcd`. TPE needs more trials than this budget gives.
+- The LLM is 0.21 ns ahead of a lucky draw and 1.08 ns ahead of bisection. It found its own first valid chip at
+  trial 4 and used the 8 others within 0.15 ns of the limit. One run each, one seed each: the order may change.
+- The repair rule above holds on all chips up to t0151: at both moments, no cell is changed when the
+  estimated slack is positive, some are changed when it is negative.
+- **Correction:** the real wires do not always cost time. From the last estimate to the final slack, the change goes
+  from -0.241 to +0.078 ns, median -0.032 ns. The "9 to 242 ps more" above was for the first 16 chips only.
 
 ## ibex, fastest chip: draft of the rules (2026-12-29, nothing has been run)
 A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files read in the pinned image.
@@ -368,7 +393,7 @@ A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files re
   of the ORFS range), density add-on 0 to 0.25, utilization 20 to 50, cluster 10 to 200.
 - The SDC uses `all_inputs -no_clocks`: the inputs get a delay, unlike `riscv32i`.
 - Ready on the branch `ibex-speed` (38 tests pass, hashes checked in the image for the three designs, no chip run).
-  To merge only after the `riscv32i` trials, all entrants must run the same code:
+  Merged on 2026-12-30, after the last `riscv32i` trial. What it changed:
   - `scripts/run_orfs.sh` hashes `designs/src/$DESIGN`, but the sources of ibex are in `designs/src/ibex_sv`;
   - ibex has its own `fastroute.tcl`: hash it too, the config hash covers `config.mk` only;
   - task `ibex-speed`, its ranges, and tests.
