@@ -304,7 +304,7 @@ Budget, fixed before the first entrant: **12 trials each**, in this order: bisec
 nobody, and no entrant is told about it. 12 steps of bisection bring 9 ns down to about 2 ps.
 
 ### Bisection on riscv32i: done (t0104 to t0115, 2026-12-29)
-Best valid chip: t0113, 7.508 ns (133 MHz), setup +0.156 ns. The other entrants are still playing.
+Best valid chip: t0113, 7.508 ns (133 MHz), setup +0.156 ns.
 - **Slower is not always easier.** 7.500, 7.504 and 7.506 ns fail, 7.508 ns passes with 156 ps to spare, and
   7.535 ns has less margin than 7.517 ns. Bisection supposes the opposite. Its first trial (7.5 ns) failed, so
   it never tried anything faster: 7.508 ns is not proved to be the limit of the design.
@@ -325,6 +325,39 @@ Best valid chip: t0113, 7.508 ns (133 MHz), setup +0.156 ns. The other entrants 
   stays out, the same for all. To try later, outside the comparison.
 - Free control: the LLM started with the published design at 6.0 ns. t0116 has the same DEF and netlist, byte
   for byte, as t0103.
+
+### LLM on riscv32i: done (t0116 to t0127, 2026-12-30, one run)
+Best valid chip: t0127, 6.43 ns (156 MHz), setup +0.007 ns, utilization 42, density add-on 0.1, cluster 100.
+Bisection has 7.508 ns (133 MHz). Random and TPE are still playing.
+
+| Trial | Clock | Utilization | Density add-on | Cluster | Verdict | Setup slack | Predicted |
+|---|---|---|---|---|---|---|---|
+| t0116 (first) | 6.00 | published | published | published | infeasible | -0.332 | infeasible, -0.200 |
+| t0118 | 6.60 | 42 | published | published | infeasible | -0.005 | valid, +0.010 |
+| t0119 (first valid) | 6.50 | 42 | 0.1 | published | valid | +0.009 | infeasible, -0.060 |
+| t0121 | 6.40 | 42 | 0.1 | 100 | infeasible | -0.010 | infeasible, -0.070 |
+| t0126 | 6.45 | 42 | 0.1 | 100 | valid | +0.008 | valid, +0.003 |
+| t0127 (last, best) | 6.43 | 42 | 0.1 | 100 | valid | +0.007 | infeasible, -0.008 |
+
+Predictions: 9 right verdicts of 12, the same as always answering "infeasible" (3 of the 12 are valid).
+On the 11 trials where the one-line rule applies:
+
+| | Right verdict | Slack error, median | Slack error, mean |
+|---|---|---|---|
+| LLM | 8 of 11 | 15 ps | 45 ps |
+| One-line rule | 7 of 11 | 51 ps | 71 ps |
+
+What this shows, and what it does not:
+- On this design the LLM is 1.08 ns shorter than bisection, far more than the jumps seen near a limit.
+  On `gcd` it was 13 ps behind. Part of the gap is the bad luck of bisection, which never looked below 7.5 ns.
+- It started at the published clock, 6.0 ns. The model may know this public design. Nobody told it.
+- It named the limiting path early (register file, ALU carry chain, output `aluout`), and that the output
+  delay takes 20 % of the period. All 55 instance names it quotes are in the reports. Its causes were not graded.
+- Not known: whether its settings help, or only its clock.
+
+Two runs decided now, before they start, after all entrants, outside the comparison (entrant `check`):
+1. repeat the best chip of the four entrants, to compare DEF and netlist byte for byte;
+2. published settings at 6.43 ns, the clock of t0127. If valid, the settings of the LLM were not needed.
 
 ## ibex, fastest chip: draft of the rules (2026-12-29, nothing has been run)
 A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files read in the pinned image.

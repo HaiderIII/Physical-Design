@@ -666,3 +666,23 @@ concurrent n'y a droit.
 **Question pour réviser :** pourquoi une marge estimée de +0,025 ns est-elle plus dangereuse ici qu'une
 marge estimée de -0,045 ns ?
 **Avec mes mots :**
+
+### 2026-12-30 - Le LLM joue sur riscv32i (Claude)
+**But :** voir si le LLM fait mieux sur un vrai processeur que sur la petite puce gcd.
+**Fait :** 12 essais, comme les autres. Il ne sait pas que d'autres jouent. Il reçoit les règles, ses
+propres essais et des rapports de timing.
+**Résultat :** 6,43 ns, soit 156 MHz (t0127). La dichotomie a 7,508 ns, soit 133 MHz. Il a trouvé sa
+première puce valide au 4e essai, à 6,5 ns.
+**Comment il a fait :** il a lu le rapport et trouvé le chemin qui bloque : banc de registres, chaîne de
+retenue de l'ALU, sortie `aluout`. Il a vu que cette sortie perd 20 % de la période. Puis il a ralenti
+l'horloge par petits pas et changé trois réglages.
+**Ses prédictions :** 9 verdicts justes sur 12. Mais répondre « raté » à chaque fois donne aussi 9 sur 12.
+Pour la marge, il est meilleur que la règle simple : 15 ps d'erreur médiane contre 51.
+**Ce qu'on ne sait pas :** si le gain vient de ses réglages ou seulement de son horloge. Un essai à 6,43 ns
+avec les réglages publiés le dira. Il est décidé avant d'être lancé.
+**Leçon :** gagner contre une méthode malchanceuse n'est pas trouver la limite. Il faut toujours demander
+« contre qui ? » et « pourquoi ? ».
+**Vérifié / supposé :** les marges viennent d'OpenROAD, et les noms de cellules qu'il cite sont tous dans
+les rapports. Il connaît peut-être déjà ce circuit public : son premier choix est l'horloge publiée.
+**Question pour réviser :** pourquoi « 9 verdicts justes sur 12 » ne prouve-t-il rien ici ?
+**Avec mes mots :**
