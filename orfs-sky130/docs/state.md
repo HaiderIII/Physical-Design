@@ -367,7 +367,8 @@ A 32-bit RISC-V core (`designs/sky130hd/ibex`), larger than `riscv32i`. Files re
   even repeat the published design. Proposed: clock 4.0 to 16.0 ns (half the published clock, up to the end
   of the ORFS range), density add-on 0 to 0.25, utilization 20 to 50, cluster 10 to 200.
 - The SDC uses `all_inputs -no_clocks`: the inputs get a delay, unlike `riscv32i`.
-- To do in the code, only after the `riscv32i` trials (all entrants must run the same code):
+- Ready on the branch `ibex-speed` (38 tests pass, hashes checked in the image for the three designs, no chip run).
+  To merge only after the `riscv32i` trials, all entrants must run the same code:
   - `scripts/run_orfs.sh` hashes `designs/src/$DESIGN`, but the sources of ibex are in `designs/src/ibex_sv`;
   - ibex has its own `fastroute.tcl`: hash it too, the config hash covers `config.mk` only;
   - task `ibex-speed`, its ranges, and tests.
