@@ -938,3 +938,24 @@ fils coûtent 0,10 à 0,16 ns. À 9 ns, la logique est donc encore trop serrée.
 comptées à part.
 **Question pour réviser :** pourquoi serait-ce une erreur de garder seulement les deux puces qui passent ?
 **Avec mes mots :**
+
+### 2026-12-30 - Test de diagnostic : l'examen sur riscv32i (Claude)
+**But :** savoir si l'IA trouve pourquoi une puce a un problème, mieux qu'un petit programme à seuils.
+**Fait :** 18 puces `riscv32i` : 5 saines, 3 à l'horloge trop rapide, 10 avec une autre panne (à 10 ns, 0,3 ns de réserve). Les trois puces
+saines `rvx-*` ont été contrôlées avant de fabriquer les pannes : +0,247, +0,054 et +0,255 ns. Le petit programme n'a pas changé
+depuis le commit `7a9568f`. L'IA répond trois fois par puce, nombre fixé avant de jouer.
+**Résultat :**
+- Petit programme : 16 sur 18. IA : 16 sur 18 à la majorité des trois réponses, et 49 réponses justes sur 54. Hasard : 1 sur 10.
+- Aucune fausse alerte sur les puces saines, pour les deux. Les 193 citations de l'IA sont toutes dans les rapports.
+- Ils se trompent à des endroits différents. L'IA trouve `rvx-tree-b`, que le petit programme rate : elle a vu 200 registres sur un
+  seul tampon d'horloge, contre une dizaine dans une puce saine, et 0,36 ns d'écart entre les arrivées.
+- L'IA rate `rvx-layers` deux fois sur trois : la couche met5 manque, et un signal est trop lent. Le petit programme la trouve.
+- Les deux ratent `rvx-full`, un cœur rempli à 68 % à la fin. La puce est valide, donc la question est discutable.
+**Leçon :** l'IA ne bat pas une dizaine de seuils quand les pannes sont connues d'avance. Son avantage possible est ailleurs : elle a trouvé
+un problème pour lequel je n'avais pas écrit de seuil.
+**Attention à la confiance :** sur `rvx-full`, elle se trompe en se disant sûre à 95 %. Une IA sûre d'elle n'a pas toujours raison.
+**Vérifié / supposé :** chaque panne n'a qu'une ou deux puces, c'est peu. Trois réponses sur 18 (horloge trop rapide) étaient déjà connues
+par le premier examen raté. La liste des causes est donnée dans la question, ce qui aide les deux.
+**Suite possible, plus dure :** deux pannes à la fois (9 puces `rv-*` sont déjà prêtes), ou une question sans liste de causes.
+**Question pour réviser :** deux concurrents ont 16 sur 18. Pourquoi faut-il quand même regarder lesquelles ils ratent ?
+**Avec mes mots :**

@@ -54,6 +54,14 @@ Last update: 2026-12-29
     nothing (fixed in `run_blocks.sh`); the LVS deck ties VSS and VNB in the top cell only (extended in `check_blocks.sh`).
   - The older tries `noc2x2*` in `runs/blocks/` are kept on purpose, the cahier refers to them.
 
+- Milestone 5, first version (2026-12-30): diagnosis benchmark in `diagnosis/`. One known fault per chip, the entrant names the cause
+  from a list of ten and quotes the reports. Results in `runs/diagnosis/answers.jsonl`, `python3 -m diagnosis.quiz score <design>`.
+  - `gcd`, 23 chips, thresholds written with these chips known: simple program 22, LLM 20 (one answer per chip).
+  - `riscv32i`, 18 chips, thresholds frozen before (`7a9568f`): simple program 16, LLM 16 by majority of three (49 of 54 answers).
+    No false alarm on sound chips, every quote is real. The LLM does not beat ten thresholds here; their mistakes differ.
+  - Not done: running the repair that the LLM proposes; two faults at once (`rv-*` at 8 ns are such chips); no list of causes.
+  - Three exams on `riscv32i` were thrown away because the sound chips were not valid. Check them first: `diagnosis/sound.py`.
+
 ## In progress (who, what, branch)
 - Claude, `main`: milestone 4, `ibex`. Published design first, then the number of trials, then the entrants.
   `riscv32i` is done. Paused by the owner on 2026-12-30 at 06:40, **resumed at the owner's request at 07:35.** The LLM had
@@ -62,16 +70,6 @@ Last update: 2026-12-29
   same commands again, they continue at the same place:
   `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
   and `random --trials 12 --seed 1`.
-
-- Claude, `main`: milestone 5, diagnosis benchmark, approved by the owner on 2026-12-30 (then PyTorch, other chips in
-  parallel). Choices made to start, open to change by the owner: `gcd` first, and the entrant cannot ask for more reports.
-  `gcd` done (23 chips): simple program 22 right, LLM 20, its 3 misses are faults that do no harm. `diagnosis/rules.py` is frozen
-  since `7a9568f`, before any `riscv32i` report: do not change it. The first `riscv32i` exam (`rv-*`, 8 ns) was wrong: its
-  sound chips fail timing. At 9 ns (`rv9-*`) they still fail by a few hundredths. Third one, 9 ns and a reserve of 0.2 ns
-  (`rvm-*`): one of three still fails. Fourth: 10 ns and `SETUP_SLACK_MARGIN=0.3` (`rvx-*`), three sound chips first
-  (`diagnosis/sound.py`), being built. When it is done, run
-  `python3 -m diagnosis.quiz rules riscv32i`, then `... quiz llm riscv32i`. The LLM has not seen any `riscv32i` chip yet.
-  Step 1: build each faulty chip and check that the fault leaves a sign. Own containers and folder, next to `ibex`.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.

@@ -56,3 +56,8 @@ about 7 minutes per chip: about 3 hours.
 1. Is the list of faults right? Which one is missing from real work?
 2. Start on `gcd`, on `riscv32i`, or on both?
 3. May the LLM ask for one more report before it answers?
+
+## What was really done (2026-12-30)
+- Two causes were added while building: core too full, and clock latency forgotten for the outside. "Repair stops too early" was not used.
+- The proposed change is recorded but **not run**, so the "Repair" score above does not exist yet.
+- The first version is finished on `gcd` and `riscv32i`. Results: `docs/state.md`, milestone 5.
