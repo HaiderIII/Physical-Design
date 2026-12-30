@@ -53,6 +53,10 @@ Last update: 2026-12-29
   `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
   and `random --trials 12 --seed 1`.
 
+- Claude, `main`: hierarchical designs, asked by the owner on 2026-12-30, next to the `ibex` contest. First the published
+  `gf180/uart-blocks` (one hardened block in a top), then a 2x2 network of four hardened `dynamic_node` routers on
+  `sky130hd`. Script `scripts/run_blocks.sh`, results in `runs/blocks/`, container `orfs_blocks`: separate from the trials.
+
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
 - Milestone 4: `ibex` (`riscv32i` is done). Then the diagnosis benchmark (milestone 5): a draft waits for the owner in
