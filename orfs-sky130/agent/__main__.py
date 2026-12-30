@@ -8,7 +8,7 @@ Usage: .venv/bin/python -m agent run [--core-utilization 40] [--place-density-lb
        .venv/bin/python -m agent --task gcd-speed tpe --trials 20 --seed 1
        .venv/bin/python -m agent --task gcd-speed llm --trials 20      (Claude subscription, no API key)
        .venv/bin/python -m agent --task gcd-speed predictions --entrant llm-opus-5-6
-Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed" and "riscv32i-speed", shortest
+Tasks: "gcd", smallest core at a 2.5 ns clock; "gcd-speed", "riscv32i-speed" and "ibex-speed", shortest
 clock period that is met.
 """
 import argparse

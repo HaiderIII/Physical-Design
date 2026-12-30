@@ -145,10 +145,16 @@ make_args+=("$@")
 # What went into this run. The RTL and the PDK belong to root inside the image, so the
 # flow cannot write to them; the second pass proves that nothing moved.
 hash_of() { find "$@" -type f | LC_ALL=C sort | xargs cat | sha256sum | cut -d" " -f1; }
+design_dir="$(dirname "$DESIGN_CONFIG")"
+rtl_dir="designs/src/$DESIGN"
+[ "$DESIGN" = ibex ] && rtl_dir="designs/src/ibex_sv"
+config_files=("$DESIGN_CONFIG")
+[ -f "$design_dir/fastroute.tcl" ] && config_files+=("$design_dir/fastroute.tcl")
+[ -d "$rtl_dir" ] || { echo "ERROR: $rtl_dir not found" >&2; exit 1; }
 hash_inputs() {
     echo "image $IMAGE"
-    echo "rtl $(hash_of "designs/src/$DESIGN")"
-    echo "config $(hash_of "$DESIGN_CONFIG")"
+    echo "rtl $(hash_of "$rtl_dir")"
+    echo "config $(hash_of "${config_files[@]}")"
     echo "pdk $(hash_of "platforms/$PLATFORM")"
     echo "sdc $(hash_of "${sdc_out:-$(dirname "$DESIGN_CONFIG")/constraint.sdc}")"
 }

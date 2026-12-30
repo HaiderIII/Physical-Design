@@ -63,4 +63,32 @@ RISCV32I_SPEED = Task(design="riscv32i", platform="sky130hd", goal="speed", sdc_
     "config": "8c3edf023c87092bebbc5453dfd5c9229addce039ee7cbc6b823fecd9e688ded",
     "pdk": GCD.inputs["pdk"],
 })
-TASKS = {"gcd": GCD, "gcd-speed": GCD_SPEED, "riscv32i-speed": RISCV32I_SPEED}
+
+# designs/sky130hd/ibex/constraint.sdc of ORFS (BSD-3-Clause). Its sources are in designs/src/ibex_sv, and it has
+# its own fastroute.tcl: scripts/run_orfs.sh hashes both.
+IBEX_SDC = """current_design ibex_core
+
+set clk_name core_clock
+set clk_port_name clk_i
+set clk_period {clock}
+set clk_io_pct 0.2
+
+set clk_port [get_ports $clk_port_name]
+
+create_clock -name $clk_name -period $clk_period $clk_port
+set clk_io_name vclk_$clk_name
+create_clock -name $clk_io_name -period $clk_period
+set_clock_latency 1.095 [get_clocks $clk_name]
+set_clock_latency 1.095 [get_clocks $clk_io_name]
+
+set non_clock_inputs [all_inputs -no_clocks]
+
+set_input_delay [expr { $clk_period * $clk_io_pct }] -clock $clk_io_name $non_clock_inputs
+set_output_delay [expr { $clk_period * $clk_io_pct }] -clock $clk_io_name [all_outputs]
+"""
+IBEX_SPEED = Task(design="ibex", platform="sky130hd", goal="speed", sdc_template=IBEX_SDC, timeout_s=10800.0, inputs={
+    "rtl": "7251d6d5cc63eb54bb699800587063f1db30fb1314cb262986b83f1c53dc2408",
+    "config": "5ecadeb74fae3b12fbbad0847947d7e84c938ade39dc874c40fc1e7fdaa4b3c4",
+    "pdk": GCD.inputs["pdk"],
+})
+TASKS = {"gcd": GCD, "gcd-speed": GCD_SPEED, "riscv32i-speed": RISCV32I_SPEED, "ibex-speed": IBEX_SPEED}

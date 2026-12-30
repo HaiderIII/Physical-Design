@@ -19,11 +19,11 @@ from agent.bisection import bisect
 from agent.llm_search import llm_search, schema, timing_report
 from agent.log import Log, LogError
 from agent.metrics import judge, read_metrics, score
-from agent.models import Metrics, Parameters, Riscv32iParameters, SpeedParameters, Task
+from agent.models import IbexParameters, Metrics, Parameters, Riscv32iParameters, SpeedParameters, Task
 from agent.predictions import grade
 from agent.random_search import draw, search
 from agent.runner import Bench, Busy
-from agent.tasks import GCD, GCD_SPEED, RISCV32I_SPEED, TASKS
+from agent.tasks import GCD, GCD_SPEED, IBEX_SPEED, RISCV32I_SPEED, TASKS
 from agent.tpe_search import STARTUP, loss, next_parameters, tpe_search
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -325,6 +325,17 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(RISCV32I_SPEED.sdc_template.replace("{clock}", "6.0").encode()).hexdigest(),
                          "9d9fd86bcd4c49c77bb412603c748474209ed5248f8535a6071d3fab638eac3d")
         self.assertEqual(TASKS["riscv32i-speed"], RISCV32I_SPEED)
+
+    def test_ibex_ranges_hold_the_published_design(self):
+        IbexParameters(clock_ns=8.0, CORE_UTILIZATION=50, PLACE_DENSITY_LB_ADDON=0.25, CTS_CLUSTER_SIZE=20)
+        IbexParameters(clock_ns=16.0)  # end of the range of ORFS
+        for wrong in ({"clock_ns": 3.9}, {"clock_ns": 8.0, "PLACE_DENSITY_LB_ADDON": 0.26}):
+            with self.assertRaises(ValueError):
+                IbexParameters(**wrong)
+        self.assertEqual({4.0 <= p.clock_ns <= 16.0 for p in draw(1, 50, IbexParameters)}, {True})
+        self.assertEqual(hashlib.sha256(IBEX_SPEED.sdc_template.replace("{clock}", "8.0").encode()).hexdigest(),
+                         "4b52f6b92c23e9e4e9b823db1a97d679806ffe6d37e0ba2fd0bf9b302f95467e")
+        self.assertIs(TASKS["ibex-speed"].space, IbexParameters)
 
     def test_random_search_counts_each_task_apart(self):
         with mock.patch.dict(os.environ, FAKE_ORFS="crash"):
