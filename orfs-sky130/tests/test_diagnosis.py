@@ -25,7 +25,7 @@ class Diagnosis(unittest.TestCase):
     def test_invented_quote_does_not_count(self):
         shown = "worst slack max  -1.24\ntns max -40"
         self.assertEqual(grade(CLOCK, shown, "clock_too_fast", ["worst slack max -1.24", "worst slack max -9.99", " "]),
-                         {"right": True, "quotes_real": 1, "quotes": 3})
+                         {"right": True, "quotes_real": 1, "quotes_given": 3})
         self.assertFalse(grade(CLOCK, shown, "none", [])["right"])
 
     def test_sections_and_last_block(self):

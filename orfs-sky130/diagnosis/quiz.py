@@ -57,7 +57,7 @@ def grade(case, text, cause, quotes):
     """A quote counts only if all its words are in the text shown, in the same order."""
     shown = plain(text)
     real = [bool(plain(q)) and plain(q) in shown for q in quotes]
-    return {"right": cause == case.fault, "quotes_real": sum(real), "quotes": len(quotes)}
+    return {"right": cause == case.fault, "quotes_real": sum(real), "quotes_given": len(quotes)}
 
 
 def harmful(case):
@@ -119,7 +119,7 @@ def score(cases):
     for entrant in sorted({r["entrant"] for r in records}):
         mine = [r for r in records if r["entrant"] == entrant]
         print(f"\n{entrant}: {sum(r['right'] for r in mine)} right of {len(mine)}, "
-              f"quotes found in the reports {sum(r['quotes_real'] for r in mine)}/{sum(r['quotes'] for r in mine)}")
+              f"quotes found in the reports {sum(r['quotes_real'] for r in mine)}/{sum(r["quotes_given"] for r in mine)}")
         for name in ("sound chip", "harmful fault", "harmless fault"):
             rows = [r["right"] for r in mine if group[r["case"]] == name]
             print(f"  {name + ':':16} {sum(rows)}/{len(rows)}")
