@@ -697,8 +697,8 @@ les rapports. Il connaît peut-être déjà ce circuit public : son premier choi
   LLM étaient donc nécessaires à cette horloge.
 **Problème et cause :** la commande a rendu le code 1, et le système a écrit « échec ». Ce n'était pas une
 panne : notre programme rend 1 quand la puce n'est pas valide.
-**Correction d'une phrase :** ~~les vrais fils sont toujours plus lents que l'estimation~~ → **2026-12-30 :**
-c'était vrai pour les 16 premières puces seulement. Sur 49 puces, l'écart va de -0,241 à +0,078 ns.
+**Précision :** les vrais fils ne coûtent pas toujours du temps. C'était le cas des 16 premières puces. Sur 49
+puces, la marge change de -0,241 à +0,078 ns entre la dernière estimation et la fin.
 **Leçon :** TPE a trouvé sa meilleure puce pendant ses tirages au sort. Un bon résultat ne prouve pas une bonne
 méthode. Il faut regarder comment il est arrivé.
 **Vérifié / supposé :** tout vient du journal et des fichiers. Une seule partie par concurrent : on ne sait pas
