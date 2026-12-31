@@ -1,0 +1,431 @@
+% Cahier d'apprentissage PyTorch. Compiler : latexmk -pdf pytorch.tex   Contrôler : scripts/check_pytorch.py
+% Chaque bloc « code » est exécuté par le contrôle, et le bloc « sortie » qui suit doit être identique.
+% Règle : ne jamais mettre ici la réponse d'un trou « À TOI » de predictor/.
+\documentclass[11pt]{article}
+\input{preambule}
+\usepackage{fancyvrb}
+\hypersetup{pdftitle={Apprendre PyTorch avec nos puces}}
+\fvset{listparameters=\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}
+\DefineVerbatimEnvironment{code}{Verbatim}{formatcom=\shorthandoff{:;!?}\color{encre},frame=leftline,framerule=1.2mm,rulecolor=\color{donneefond},framesep=4mm,fontsize=\normalsize}
+\DefineVerbatimEnvironment{sortie}{Verbatim}{formatcom=\shorthandoff{:;!?}\color{gris},frame=leftline,framerule=1.2mm,rulecolor=\color{grille},framesep=4mm,fontsize=\normalsize}
+\pgfplotsset{discard if not/.style 2 args={x filter/.append code={\edef\lu{\thisrow{#1}}\edef\voulu{#2}\ifx\lu\voulu\else\def\pgfmathresult{nan}\fi}}}
+\newcommand{\affiche}{\par{\small\color{gris}Ce que Python affiche :}\par}
+\begin{document}
+
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\fill[donneefond] (current page.north west) rectangle ([yshift=-108mm]current page.north east);
+\node[anchor=south west,inner sep=0,align=left,text=white,font=\fontsize{42}{48}\selectfont\bfseries]
+  at ([xshift=24mm,yshift=-94mm]current page.north west) {Apprendre PyTorch\\avec nos puces};
+\end{tikzpicture}
+\par\vspace*{88mm}
+{\Large Mon cahier d'apprentissage. On part de zéro, une idée à la fois, avec des petits exemples à taper soi-même.\par}
+\vspace{6mm}
+\sommaire
+\vfill
+{\small Projet orfs-sky130, 31 décembre 2026. Un chapitre s'ajoute à chaque leçon. Mes réponses vont dans \cmd{predictor/mes-notes.md}.}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le chemin}
+\textbf{Le but :} un modèle qui devine la marge d'une puce avant de la fabriquer. Fabriquer une puce prend de une minute à plus d'une heure. Deviner prend moins d'une seconde.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{18mm}p{44mm}Y@{}}
+\toprule
+\textbf{Leçon} & \textbf{Ce qu'on construit} & \textbf{Ce qu'on apprend}\\\midrule
+1, en cours & Une droite & Tenseur, erreur, gradient, pas, puces cachées\\
+2 & Un petit réseau de neurones & Suivre une forme qui n'est pas droite\\
+3 & Le même, avec plus de réglages & Donner plusieurs informations au modèle\\
+4 & Un examen & Essayer le modèle sur un autre circuit\\\bottomrule
+\end{tabularx}\end{center}
+
+\subsection{Comment travailler avec ce cahier}
+\begin{enumerate}
+\item Lis un chapitre. Il y a une seule idée par chapitre.
+\item Tape l'exemple toi-même, et \textbf{devine le résultat avant d'appuyer sur Entrée}.
+\item Quand le chapitre 7 est fini, remplis les trous de \cmd{lecon1.py}.
+\item Écris tes réponses et tes erreurs dans \cmd{mes-notes.md}. Une erreur notée ne revient pas.
+\end{enumerate}
+
+\subsection{Ouvrir Python pour essayer}
+Dans un terminal, depuis le dossier \cmd{orfs-sky130} :
+\begin{Verbatim}[formatcom=\shorthandoff{:;!?},xleftmargin=5mm]
+.venv-torch/bin/python
+\end{Verbatim}
+Trois flèches \cmd{>{}>{}>} apparaissent : Python attend une ligne. Commence toujours par \cmd{import torch}. Après une boucle ou une fonction, appuie une fois de plus sur Entrée : la ligne vide dit que le bloc est fini. Pour sortir, tape \cmd{exit()}.
+
+Python écrit les nombres avec un point : 2,5 s'écrit \cmd{2.5}.
+\newpage
+
+% ------------------------------------------------------------------
+\section{Lire le Python de la leçon}
+Il faut peu de Python pour commencer. Voici ce qui revient dans la leçon.
+
+\subsection{Une fonction : def et return}
+Une fonction est une petite machine. On lui donne des valeurs, elle rend un résultat.
+\begin{code}
+def periode_en_mhz(periode_ns):
+    return 1000 / periode_ns
+
+print(periode_en_mhz(2.5))
+\end{code}
+\affiche
+\begin{sortie}
+400.0
+\end{sortie}
+\cmd{return} donne le résultat à celui qui a appelé la fonction. \cmd{return None} veut dire « je ne rends rien ». C'est ce que font les trous de la leçon tant qu'ils sont vides.
+
+\subsection{Le décalage compte}
+Les espaces au début d'une ligne disent à quel bloc elle appartient. Ici, quatre espaces mettent \cmd{print} dans la boucle.
+\begin{code}
+for tour in range(3):
+    print("tour", tour)
+print("fini")
+\end{code}
+\affiche
+\begin{sortie}
+tour 0
+tour 1
+tour 2
+fini
+\end{sortie}
+\cmd{range(3)} compte trois tours et commence à 0.
+
+\subsection{Quatre écritures à reconnaître}
+\begin{tabularx}{\linewidth}{@{}p{42mm}Y@{}}
+\toprule
+\textbf{On lit} & \textbf{Cela veut dire}\\\midrule
+\cmd{x ** 2} & x au carré, donc x multiplié par x\\
+\cmd{x -= 3} & enlever 3 à x, et garder le résultat dans x\\
+\cmd{with ... :} & tout le bloc décalé en dessous suit une règle spéciale\\
+\cmd{\# texte} & un commentaire pour l'humain : Python ne le lit pas\\\bottomrule
+\end{tabularx}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le tenseur : calculer sur tout d'un coup}
+Un \textbf{tenseur} est une liste ou un tableau de nombres. Quand on calcule dessus, le calcul se fait sur chaque nombre, sans boucle.
+\begin{code}
+import torch
+longueurs = torch.tensor([1.0, 2.0, 4.0])
+print(longueurs * 10)
+print(longueurs + 1)
+print(longueurs.shape)
+\end{code}
+\affiche
+\begin{sortie}
+tensor([10., 20., 40.])
+tensor([2., 3., 5.])
+torch.Size([3])
+\end{sortie}
+\cmd{shape} donne la forme : ici, trois nombres. Regarde-la dès que quelque chose t'étonne.
+
+\subsection{Deux tenseurs ensemble}
+Deux tenseurs de même forme se combinent place par place : le premier avec le premier, le deuxième avec le deuxième.
+\begin{code}
+a = torch.tensor([5.0, 8.0])
+b = torch.tensor([1.0, 10.0])
+print(a - b)
+\end{code}
+\affiche
+\begin{sortie}
+tensor([ 4., -2.])
+\end{sortie}
+
+\subsection{Résumer un tenseur en un nombre}
+\begin{code}
+notes = torch.tensor([10.0, 14.0, 18.0])
+print(notes.mean())
+print(notes.mean().item())
+\end{code}
+\affiche
+\begin{sortie}
+tensor(14.)
+14.0
+\end{sortie}
+\cmd{mean()} fait la moyenne. Le résultat est encore un tenseur, avec un seul nombre dedans. \cmd{item()} sort ce nombre pour l'afficher.
+
+\retenir{Dans la leçon, \cmd{horloge} est un tenseur de 75 nombres. Une seule formule devine donc 75 marges d'un coup.}
+\newpage
+
+% ------------------------------------------------------------------
+\section{L'erreur : un seul nombre pour juger}
+Pour s'améliorer, il faut savoir à quel point on se trompe. On résume tout en \textbf{un seul nombre}, l'erreur. En anglais : \emph{loss}. Zéro serait parfait.
+
+\subsection{Pourquoi pas la simple moyenne des écarts ?}
+Voici deux puces inventées. Les deux réponses sont fausses.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \textbf{Deviné} & \textbf{Vrai} & \textbf{Écart} & \textbf{Écart au carré}\\\midrule
+Puce A & 5 & 3 & +2 & 4\\
+Puce B & 1 & 3 & −2 & 4\\\midrule
+\textbf{Moyenne} & & & \textbf{0} & \textbf{4}\\\bottomrule
+\end{tabular}\end{center}
+La moyenne des écarts vaut 0. On croirait que tout est juste ! Le +2 et le −2 se sont annulés.
+
+Au carré, un nombre négatif devient positif : −2 × −2 = 4. Les erreurs ne s'annulent plus.
+
+\subsection{Le carré punit les grosses erreurs}
+Se tromper de 1 coûte 1. Se tromper de 3 coûte 9. Une erreur trois fois plus grande coûte neuf fois plus. Le modèle va donc d'abord corriger ses plus grosses fautes.
+
+Il y a un revers : une seule puce bizarre, très loin des autres, peut attirer toute la droite vers elle.
+
+\retenir{L'erreur de la leçon s'appelle « erreur quadratique moyenne », ou MSE en anglais : la moyenne des écarts au carré.}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le gradient : sentir la pente}
+Prenons le modèle le plus simple du monde : un seul nombre à trouver, \cmd{w}. La bonne réponse est 3. L'erreur est donc (w − 3)².
+
+On démarre à w = 0. L'erreur vaut 9. Faut-il monter ou baisser w ? Essayons de le bouger un tout petit peu :
+\begin{code}
+def e(w):
+    return (w - 3) ** 2
+
+print(e(0.0), round(e(0.01), 4))
+\end{code}
+\affiche
+\begin{sortie}
+9.0 8.9401
+\end{sortie}
+w a monté de 0,01 et l'erreur a baissé d'environ 0,06, soit six fois plus. La pente est donc d'environ −6. C'est le \textbf{gradient}.
+\begin{itemize}
+\item \textbf{Son signe} donne la direction. Négatif : l'erreur baisse quand w monte.
+\item \textbf{Sa taille} dit si la pente est raide ou presque plate.
+\end{itemize}
+\begin{figure}[H]
+\begin{tikzpicture}
+\begin{axis}[lisible,width=.94\linewidth,height=72mm,xlabel={valeur de w},ylabel={erreur},xmin=-.7,xmax=6.3,ymin=-.6,ymax=11,xtick={0,...,6},clip=false]
+\addplot[domain=-.3:6.2,samples=80,color=encre,line width=1.2pt]{(x-3)^2};
+\addplot[domain=-.3:1.35,color=probleme,line width=1.4pt,dashed]{9-6*x};
+\addplot[only marks,mark=*,mark size=2.8pt,color=donneefond] coordinates{(0,9)(1.5,2.25)(2.25,.5625)(2.625,.140625)};
+\node[anchor=west,font=\small,color=probleme] at (axis cs:.42,7.4) {pente au départ : −6};
+\node[anchor=west,font=\small,color=donneefond] at (axis cs:.12,9.3) {départ};
+\node[anchor=west,font=\small,color=donneefond] at (axis cs:1.62,2.6) {tour 1};
+\node[anchor=south,font=\small,color=encre] at (axis cs:3,.55) {le but};
+\end{axis}
+\end{tikzpicture}
+\caption{L'erreur selon w. Les points bleus sont les tours du chapitre 6. En approchant du fond, la pente devient plus douce.}
+\end{figure}
+\newpage
+
+\subsection{PyTorch le calcule tout seul}
+Avec un seul nombre, on peut essayer à la main. Avec des milliards, c'est impossible. PyTorch note chaque calcul, puis remonte la chaîne à l'envers. C'est le rôle de \cmd{backward()}, « en arrière ».
+\begin{code}
+w = torch.tensor(0.0, requires_grad=True)
+erreur = (w - 3) ** 2
+erreur.backward()
+print(w.grad)
+\end{code}
+\affiche
+\begin{sortie}
+tensor(-6.)
+\end{sortie}
+On retrouve le −6 trouvé à la main.
+\begin{itemize}
+\item \cmd{requires\_grad=True} dit : « ce nombre est à apprendre, note ce qu'on fait avec ».
+\item \cmd{w.grad} est vide (\cmd{None}) avant \cmd{backward()}. Après, il contient la pente.
+\end{itemize}
+
+\subsection{Le piège : les gradients s'additionnent}
+Refaisons le même calcul une deuxième fois, sans rien remettre à zéro :
+\begin{code}
+erreur = (w - 3) ** 2
+erreur.backward()
+print(w.grad)
+w.grad.zero_()
+print(w.grad)
+\end{code}
+\affiche
+\begin{sortie}
+tensor(-12.)
+tensor(0.)
+\end{sortie}
+w n'a pas bougé, et pourtant on lit −12. PyTorch a \textbf{ajouté} le nouveau −6 à l'ancien. C'est pour cela que la leçon appelle \cmd{zero\_()} à chaque tour.
+
+\retenir{Le gradient ne donne pas la bonne réponse. Il dit seulement de quel côté aller, à partir d'ici.}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le pas : avancer sans sauter trop loin}
+Le gradient montre où l'erreur \textbf{monte}. On veut descendre, donc on va dans l'autre sens. Et on n'avance que d'une fraction du gradient : le \textbf{pas}, \emph{learning rate} en anglais.
+
+Suivons l'exemple à la main, avec un pas de 0,25 :
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\textbf{Tour} & \textbf{w} & \textbf{Erreur} & \textbf{Gradient} & \textbf{w bouge de}\\\midrule
+% descente
+départ & 0,000 & 9,000 & −6,000 & +1,500\\
+1 & 1,500 & 2,250 & −3,000 & +0,750\\
+2 & 2,250 & 0,562 & −1,500 & +0,375\\
+3 & 2,625 & 0,141 & −0,750 & +0,188\\
+% fin
+\bottomrule
+\end{tabular}\end{center}
+Lis la première ligne : 0,25 × 6 = 1,5. Le gradient est négatif, donc w monte de 1,5.
+
+Regarde la dernière colonne. Les corrections rétrécissent toutes seules, parce que la pente s'adoucit près du fond. Le pas, lui, n'a pas changé.
+
+\subsection{Les quatre temps d'un tour}
+\begin{figure}[H]
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc,text width=27mm,minimum height=17mm] (a) {\textbf{1. Deviner}\\avec w et b};
+\node[bloc,text width=27mm,minimum height=17mm,right=of a] (b) {\textbf{2. Mesurer}\\l'erreur};
+\node[bloc,text width=27mm,minimum height=17mm,right=of b] (c) {\textbf{3. Gradients}\\\cmd{backward()}};
+\node[bloc,text width=27mm,minimum height=17mm,right=of c] (d) {\textbf{4. Corriger}\\w et b};
+\draw[signal,->] (a)--(b);\draw[signal,->] (b)--(c);\draw[signal,->] (c)--(d);
+\draw[signal,->] (d.south)-- ++(0,-8mm) -| node[pos=.25,below,font=\small,text=encre]{gradients à zéro, puis on recommence} (a.south);
+\end{tikzpicture}
+\caption{Un tour d'apprentissage. La leçon 1 en fait 3 000, en quelques secondes.}
+\end{figure}
+
+\subsection{Pourquoi torch.no\_grad() ?}
+Le temps 4 modifie w. Ce n'est pas un calcul du modèle, c'est nous qui tournons le bouton. \cmd{with torch.no\_grad():} demande à PyTorch de ne pas noter ce passage.
+
+\textbf{À toi de prédire :} dans cet exemple, que se passerait-il avec un pas de 1 ? Fais deux tours à la main. La réponse est à la dernière page.
+\newpage
+
+% ------------------------------------------------------------------
+\section{Les puces cachées : l'examen}
+Un élève qui a vu le corrigé aura 20 sur 20. On ne sait pas s'il a compris. Pour un modèle, c'est pareil. On cache donc une partie des puces pendant l'apprentissage.
+\begin{figure}[H]
+\begin{tikzpicture}
+\begin{axis}[lisible,width=.98\linewidth,height=88mm,xlabel={horloge demandée (ns)},ylabel={marge à la fin (ns)},xmin=.6,xmax=5.1,ymin=-1.7,ymax=1.6,
+ legend style={draw=none,font=\small,at={(.98,.06)},anchor=south east},legend cell align=left,yticklabel={\pgfmathprintnumber[use comma]{\tick}},xticklabel={\pgfmathprintnumber[use comma]{\tick}}]
+\addplot[domain=.6:5.1,color=trait,line width=.8pt,forget plot]{0};
+\addplot[only marks,mark=*,mark size=1.9pt,color=donneefond,discard if not={part}{train}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
+\addlegendentry{75 puces pour apprendre}
+\addplot[only marks,mark=diamond*,mark size=3pt,color=probleme,discard if not={part}{test}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
+\addlegendentry{19 puces cachées}
+\end{axis}
+\end{tikzpicture}
+\caption{Nos 94 puces \cmd{gcd}, toutes vraiment fabriquées par OpenROAD. Au-dessus de zéro, la puce est assez rapide.}
+\end{figure}
+\textbf{Regarde toujours tes données avant de coder.} Pose un doigt sur l'image : où ferais-tu passer ta droite ?
+
+\subsection{Trois règles d'un examen honnête}
+\begin{enumerate}
+\item Le modèle ne voit jamais les puces cachées pendant l'apprentissage.
+\item Le partage est fixé une fois pour toutes, sans regarder les résultats.
+\item On compare à une \textbf{réponse bête}, par exemple « toujours la moyenne ». Un modèle qui ne fait pas mieux n'a rien appris d'utile.
+\end{enumerate}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Leçon 1 : à toi de jouer}
+Ouvre \cmd{predictor/lecon1.py}. Il y a cinq lignes à écrire.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{16mm}Yp{34mm}@{}}
+\toprule
+\textbf{Trou} & \textbf{Ce qu'il faut écrire} & \textbf{Chapitre à relire}\\\midrule
+1 & La formule d'une droite, sur tout un tenseur & 3\\
+2 & La moyenne des écarts au carré & 3 et 4\\
+3, ligne 1 & Demander les gradients & 5\\
+3, lignes 2 et 3 & Corriger w, puis b & 6\\\bottomrule
+\end{tabularx}\end{center}
+Lance après \textbf{chaque} trou, depuis le dossier \cmd{orfs-sky130} :
+\begin{Verbatim}[formatcom=\shorthandoff{:;!?},xleftmargin=5mm]
+.venv-torch/bin/python predictor/lecon1.py
+\end{Verbatim}
+Le programme te dit quel trou est faux et pourquoi. Tu ne peux rien casser.
+
+\subsection{Quand ça marche}
+Ouvre \cmd{predictor/lecon1.png}. Réponds aux questions dans \cmd{mes-notes.md}, puis essaie d'autres valeurs du pas : 0,2 et 0,001. Écris ta prédiction \textbf{avant} de lancer.
+
+\subsection{Si tu bloques}
+\begin{enumerate}
+\item Lis la dernière ligne du message : elle dit ce qui ne va pas.
+\item Regarde le numéro de ligne indiqué juste au-dessus.
+\item Ajoute un \cmd{print(...)} pour voir ce que contient une variable.
+\item Toujours bloqué après 15 minutes ? Envoie ton code et le message à Claude, et demande un indice, pas la réponse.
+\end{enumerate}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Comprendre les messages d'erreur}
+Un message rouge n'est pas un échec. Il dit presque toujours où chercher. Voici quatre erreurs fréquentes, provoquées exprès.
+
+\subsection{Un nom inconnu}
+Souvent une faute de frappe.
+\begin{code}
+print(horlge)
+\end{code}
+\begin{sortie}
+NameError: name 'horlge' is not defined
+\end{sortie}
+
+\subsection{Un résultat vide}
+On calcule avec \cmd{None} : une fonction n'a rien rendu, ou \cmd{backward()} n'a pas été appelé.
+\begin{code}
+2.0 * None
+\end{code}
+\begin{sortie}
+TypeError: unsupported operand type(s) for *: 'float' and 'NoneType'
+\end{sortie}
+
+\subsection{Deux formes différentes}
+On ne peut pas combiner trois nombres avec deux nombres, place par place.
+\begin{code}
+torch.tensor([1.0, 2.0, 3.0]) + torch.tensor([1.0, 2.0])
+\end{code}
+\begin{sortie}
+RuntimeError: The size of tensor a (3) must match the size of tensor b (2)
+at non-singleton dimension 0
+\end{sortie}
+
+\subsection{Rien à apprendre}
+On demande un gradient, mais aucun nombre n'a \cmd{requires\_grad=True}.
+\begin{code}
+x = torch.tensor(2.0)
+(x ** 2).backward()
+\end{code}
+\begin{sortie}
+RuntimeError: element 0 of tensors does not require grad and does not have a
+grad_fn
+\end{sortie}
+
+\subsection{Et nan ?}
+\cmd{nan} veut dire « pas un nombre ». Ce n'est pas un message d'erreur, mais c'est un signal d'alarme : les valeurs sont devenues trop grandes.
+\newpage
+
+% ------------------------------------------------------------------
+\section{S'entraîner}
+Réponds sans Python d'abord. Les réponses sont à la page suivante.
+\begin{enumerate}[itemsep=9pt]
+\item Que donne \cmd{torch.tensor([2.0, 4.0]) * 10 + 1} ?
+\item Un modèle devine 7 et 2. Les vraies valeurs sont 4 et 2. Combien vaut l'erreur quadratique moyenne ?
+\item Dans l'exemple du chapitre 5, on démarre cette fois à w = 5. Le gradient est-il positif ou négatif ? w doit-il monter ou baisser ?
+\item w vaut 2, le gradient vaut +4 et le pas 0,1. Combien vaut w après la correction ?
+\item Tu oublies \cmd{zero\_()}. Le programme s'arrête-t-il avec un message ?
+\item Un modèle est parfait sur les puces pour apprendre, et mauvais sur les puces cachées. Que s'est-il passé ?
+\end{enumerate}
+
+\subsection{Les mots à connaître}
+\begin{tabularx}{\linewidth}{@{}p{36mm}p{34mm}Y@{}}
+\toprule
+\textbf{Mot} & \textbf{En anglais} & \textbf{En une phrase}\\\midrule
+Tenseur & \emph{tensor} & Une liste ou un tableau de nombres\\
+Paramètre & \emph{parameter} & Un nombre que le modèle apprend, comme w et b\\
+Erreur & \emph{loss} & À quel point on se trompe, en un nombre\\
+Gradient & \emph{gradient} & La pente de l'erreur pour un paramètre\\
+Pas & \emph{learning rate} & La part du gradient utilisée à chaque tour\\
+Apprentissage & \emph{training} & Corriger les paramètres, tour après tour\\
+Puces cachées & \emph{test set} & Les données gardées pour l'examen\\
+Apprendre par cœur & \emph{overfitting} & Bon sur ce qu'il a vu, mauvais sur le reste\\\bottomrule
+\end{tabularx}
+\newpage
+
+\subsection{Les réponses}
+\begin{enumerate}[itemsep=9pt]
+\item \cmd{tensor([21., 41.])}. Chaque nombre est multiplié par 10, puis augmenté de 1.
+\item 4,5. Les écarts sont 3 et 0, les carrés 9 et 0, et la moyenne de 9 et 0 est 4,5.
+\item Positif : il vaut +4. L'erreur monte quand w monte, donc w doit baisser, vers 3.
+\item 1,6. La correction est 0,1 × 4 = 0,4, et on l'enlève : 2 − 0,4 = 1,6.
+\item Non, et c'est le danger. Il continue avec des gradients faux. Une erreur sans message est la plus difficile à trouver.
+\item Il a sans doute appris par cœur, au lieu de trouver une règle générale.
+\end{enumerate}
+\textbf{Le pas de 1, au chapitre 6 :} w saute de 0 à 6, puis revient à 0, et ainsi de suite. Il passe chaque fois par-dessus 3 et n'arrive jamais.
+\end{document}

@@ -1,6 +1,7 @@
 # Leçon 1 : une droite qui apprend
 
 **But :** deviner la marge d'une puce `gcd` à partir de son horloge, sans fabriquer la puce.
+**Pour débuter en douceur :** lis d'abord le cahier d'apprentissage, `docs/cahier-pdf/pytorch.pdf`. Tes réponses vont dans `predictor/mes-notes.md`.
 **Durée des calculs :** quelques secondes, sans carte graphique.
 
 ## L'idée
@@ -40,7 +41,7 @@ Ouvre `predictor/lecon1.py` et remplis les trois trous marqués « À TOI ». Il
 Le programme vérifie chaque trou et te dit ce qui ne va pas. Lance-le aussi souvent que tu veux, tu ne peux rien casser.
 
 ## Après
-Ouvre `predictor/lecon1.png` et réponds avec tes mots :
+Ouvre `predictor/lecon1.png` et réponds avec tes mots, dans `predictor/mes-notes.md` :
 1. Où la droite se trompe-t-elle le plus ?
 2. Les points forment-ils vraiment une droite ? Pense à ce que fait OpenROAD quand la marge estimée devient positive.
 3. Essaie `pas=0.2`, puis `pas=0.001`. Que se passe-t-il ?

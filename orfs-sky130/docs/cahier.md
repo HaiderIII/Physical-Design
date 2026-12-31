@@ -1022,3 +1022,17 @@ vaut zéro, même si elle est la plus rapide de toutes.
 - Avec des bornes entières (6 et 17), le calcul du milieu se faisait en entiers : le script a tourné 49 minutes pour rien.
 **Question pour réviser :** une puce « ratée » peut-elle être plus rapide qu'une puce « valide » ? Comment ?
 **Avec mes mots :**
+
+### 2026-12-31 - Un cahier pour apprendre PyTorch (Claude)
+**But :** donner à Faiz de quoi commencer PyTorch à partir de zéro, avant de remplir les trous de la leçon 1.
+**Fait :**
+- `docs/cahier-pdf/pytorch.pdf` : Python utile, tenseur, erreur, gradient, pas, puces cachées, messages d'erreur, exercices avec réponses.
+- `predictor/mes-notes.md` : la feuille où Faiz écrit ses réponses, ses essais et ses erreurs.
+- `scripts/check_pytorch.py` lance les 12 exemples du PDF et compare avec le résultat imprimé. Il refait aussi le tableau et les exercices.
+**Choix :** les exemples ne sont pas ceux de la leçon. Donner la solution ferait gagner cinq minutes et perdre l'apprentissage.
+**Contrôle du contrôle :** avec deux nombres faussés exprès dans une copie, le script signale les deux.
+**Problème et cause :** dans Python interactif, une boucle doit être suivie d'une ligne vide, sinon la suite donne une erreur. C'est écrit dans le PDF.
+**Leçon :** un exemple imprimé peut être faux sans que personne le voie. Il faut l'exécuter.
+**Vérifié / supposé :** les résultats sont vérifiés. La clarté du texte ne l'est pas : c'est à Faiz de dire ce qui bloque.
+**Question pour réviser :** pourquoi remet-on les gradients à zéro à chaque tour ?
+**Avec mes mots :**
