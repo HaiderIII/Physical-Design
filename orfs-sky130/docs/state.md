@@ -2,7 +2,7 @@
 
 Update this file in the same commit as the work it describes.
 
-Last update: 2026-12-30
+Last update: 2026-12-31
 
 ## Done
 - ORFS image chosen and pinned, run script written and adapted for Linux.
@@ -54,6 +54,8 @@ Last update: 2026-12-30
     nothing (fixed in `run_blocks.sh`); the LVS deck ties VSS and VNB in the top cell only (extended in `check_blocks.sh`).
   - The older tries `noc2x2*` in `runs/blocks/` are kept on purpose, the cahier refers to them.
 
+- Milestone 4 is reached (2026-12-31): `ibex`, 12 trials for each of the four entrants. The LLM wins with 98 MHz. See "ibex: final
+  table", and read "The clock really met" before you use this ranking: the score misses the fastest chips.
 - Milestone 5, first version (2026-12-30): diagnosis benchmark in `diagnosis/`. One known fault per chip, the entrant names the cause
   from a list of ten and quotes the reports. Results in `runs/diagnosis/answers.jsonl`, `python3 -m diagnosis.quiz score <design>`.
   - `gcd`, 23 chips, thresholds written with these chips known: simple program 22, LLM 20 (one answer per chip).
@@ -63,20 +65,13 @@ Last update: 2026-12-30
   - Three exams on `riscv32i` were thrown away because the sound chips were not valid. Check them first: `diagnosis/sound.py`.
 
 ## In progress (who, what, branch)
-- Claude, `main`: milestone 4, `ibex`. Published design first, then the number of trials, then the entrants.
-  `riscv32i` is done. Paused by the owner on 2026-12-30 at 06:40, **resumed at the owner's request at 07:35.** The LLM had
-  played 4 of its 12 trials (t0155 to t0158, best 10.8 ns). t0159 was stopped by hand: it is logged as interrupted and
-  does not count. The four entrants run one after the other, in the order of the rules. If the computer stops, run the
-  same commands again, they continue at the same place:
-  `.venv/bin/python -m agent --task ibex-speed llm --trials 12`, then `bisect --trials 12`, `tpe --trials 12 --seed 1`
-  and `random --trials 12 --seed 1`.
 - PyTorch lessons in `predictor/` (since 2026-12-30): a small model that guesses the slack of a chip from the trials already done.
   **The owner writes the model code.** Do not fill the holes marked « À TOI » in `predictor/lecon1.py`, and do not commit a solution
   in their place. Explain and correct only. Environment: `.venv-torch`, see `predictor/lecon1.md`.
 
 ## Next
 See `docs/plan.md`. Tracks A and B can run in parallel, one model on each.
-- Milestone 4: `ibex` (`riscv32i` is done). The draft of milestone 5 is `docs/diagnosis-draft.md`.
+- Contest, possible second version: score the clock a chip really meets, not the clock asked for. See "The clock really met".
 
 ## Test bench (2026-12-29)
 ```bash
@@ -435,10 +430,49 @@ free at night; no entrant sees the others. 12 trials take about 4 h 40, the four
 in one night. An entrant that has started finishes its 12 trials, even if the computer stops in between. No
 ranking before all four are done. t0154 belongs to nobody, and no entrant is told about it.
 
-All four entrants are done (t0155 to t0203, 2026-12-31). Two runs decided now, before they start, outside the comparison
-(entrant `check`), the same two as for `riscv32i`:
+All four entrants are done (t0155 to t0203, 2026-12-31). Two runs outside the comparison (entrant `check`), the same two as
+for `riscv32i`. They were written here one or two minutes after the first one started, long before any result:
 1. repeat the best chip, t0163, to compare DEF and netlist byte for byte;
 2. published settings at 10.2 ns, the clock of t0163. If valid, the settings of the LLM were not needed.
+
+### ibex: final table (2026-12-31, 48 trials, 21.8 h of runs)
+| Entrant | Best valid | Found at trial | Valid of 12 |
+|---|---|---|---|
+| LLM, one run | 10.200 ns, 98 MHz (t0163) | 8 | 3 |
+| Bisection | 10.937 ns, 91 MHz (t0173) | 6 | 4 |
+| TPE, seed 1 | 11.757 ns, 85 MHz (t0188) | 9 | 6 |
+| Random, seed 1 | 11.819 ns, 85 MHz (t0193) | 2 | 6 |
+
+All infeasible trials fail on setup timing only. DRC is 0 everywhere, hold is positive everywhere. t0159 was interrupted by
+hand and does not count.
+
+The two checks:
+1. t0204 repeats t0163: same DEF and netlist, byte for byte.
+2. t0205, published settings at 10.2 ns: infeasible, -0.700 ns, against +0.092 ns with the settings of the LLM.
+
+Predictions of the LLM: 7 right verdicts of 12, while always answering "infeasible" gives 9. On the 11 trials where the one-line rule
+applies: 7 right verdicts each, median slack error 152 ps for the LLM and 233 ps for the rule. All 55 instance names exist.
+
+### The clock really met (2026-12-31, measured after the contest, it does not change the ranking)
+The score is the clock asked for, if the chip meets it. `scripts/real_limit.sh` measures something else: the shortest clock that the
+finished chip meets, with the same layout and the same wires. Only the timing tool runs, about 40 s per chip. Control on each chip: back at
+the first clock, the slack must be the same. 101 chips measured, in `runs/limits/`.
+
+| Entrant on `ibex` | Best clock really met | Asked for | Verdict in the contest |
+|---|---|---|---|
+| TPE | 8.10 ns, 123 MHz (t0191) | 6.979 ns | infeasible |
+| Random | 8.17 ns, 122 MHz (t0192) | 7.061 ns | infeasible |
+| LLM | 10.06 ns, 99 MHz (t0164) | 9.9 ns | infeasible |
+| Bisection | 10.38 ns, 96 MHz (t0168) | 10.0 ns | infeasible |
+
+- On `ibex`, the 10 chips asked for 8 ns or less all meet 8.10 to 8.49 ns. Every chip asked for 9.9 ns or more needs 10.06 ns
+  or more. **The 13 fastest chips are all "infeasible".** With this measure the LLM would be third, not first.
+- Neither the LLM (never below 9.9 ns) nor bisection (never below 10 ns) could find it: the verdict only said "too slow".
+- On `riscv32i` the LLM keeps its place, within 0.03 ns: 6.41 ns against 6.38 ns for TPE. But random gives 6.53 ns when asked for
+  4.95 ns, and its best valid chip meets only 7.75 ns.
+- Likely reason, not proven: with a large negative slack, OpenROAD resizes and buffers much more. The chips are bigger: t0191 has
+  180982 um2 of cells, t0163 has 152027 um2.
+- For a reward, later: score the clock really met. A pass or fail verdict on the clock asked for hides the best chips.
 
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline

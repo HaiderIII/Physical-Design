@@ -125,6 +125,8 @@ qu'il faut en retenir.
 - **Référence simple (baseline) :** un concurrent facile à battre en apparence. Si une IA ne le bat pas, elle n'apporte rien ici.
 - **Exercice / examen (train / test) :** on règle une méthode sur des cas connus, puis on la juge sur des cas jamais vus.
 - **Fausse alerte :** dire qu'il y a une panne sur une puce saine.
+- **Horloge demandée / tenue :** la première est écrite dans les contraintes. La seconde est la plus rapide que la puce finie supporte.
+- **Note (score, récompense) :** le nombre qui dit si un résultat est bon. Une note mal choisie peut cacher les meilleurs résultats.
 - **PyTorch :** une bibliothèque Python pour les modèles qui apprennent. Elle calcule les gradients toute seule.
 - **Tenseur :** une liste ou un tableau de nombres, sur lequel on calcule d'un seul coup.
 - **Erreur (loss) :** un seul nombre qui dit à quel point le modèle se trompe. Apprendre, c'est le faire baisser.
@@ -979,4 +981,43 @@ Répondre toujours la moyenne se trompe de 0,225 ns. Le verdict valide ou non es
 **Leçon :** toujours comparer un modèle à une réponse bête. Dire « valide » à chaque fois donne déjà 11 sur 19.
 **Vérifié / supposé :** les nombres sont mesurés sur ce PC. 19 puces cachées, c'est peu : une ou deux de plus ne prouvent rien.
 **Question pour réviser :** pourquoi cache-t-on 19 puces au modèle ?
+**Avec mes mots :**
+
+### 2026-12-31 - ibex : le classement final (Claude)
+**But :** finir le concours sur le plus gros circuit, avec 12 essais pour chacun des quatre concurrents.
+**Résultat :**
+- L'IA gagne : 10,2 ns, soit 98 MHz (t0163, son 8e essai). La dichotomie suit avec 91 MHz. TPE et le hasard ont 85 MHz tous les deux.
+- Aucune erreur DRC, et le hold est bon partout. Toutes les puces ratées sont trop lentes pour l'horloge demandée.
+**Vérifications :**
+- t0204 refait la puce gagnante : le dessin et la liste des portes sont identiques, octet par octet.
+- t0205 prend les réglages publiés par ORFS à la même horloge : la puce rate de 0,700 ns. Les réglages de l'IA servaient donc.
+**Prédictions de l'IA :** 7 verdicts justes sur 12. Répondre toujours « trop lente » en aurait 9. Pour la marge, elle se trompe de 152 ps
+(médiane), contre 233 ps pour la règle simple.
+**Leçon :** l'IA cherche bien, mais elle ne prévoit pas mieux qu'une réponse toujours pareille.
+**Vérifié / supposé :** une seule partie par concurrent. L'ordre pourrait changer une autre fois.
+**Question pour réviser :** pourquoi faut-il essayer les réglages publiés à la même horloge que la puce gagnante ?
+**Avec mes mots :**
+
+### 2026-12-31 - La note du concours cachait les puces les plus rapides (Claude)
+**But :** comprendre un point étrange. Demandée à 8 ns, la puce publiée manque de 0,232 ns. Demandée à 10 ns, elle manque de 0,377 ns. Plus on
+lui laisse de temps, plus elle rate !
+**Fait :** `scripts/real_limit.sh` prend une puce finie et cherche l'horloge la plus rapide qu'elle tient vraiment. Le dessin et les fils ne
+changent pas, seul l'outil de timing travaille. 101 puces `ibex` et `riscv32i` mesurées.
+**Contrôle :** à la fin, le script revient à l'horloge de départ et doit retrouver la même marge. Il l'a retrouvée pour les 101 puces.
+**Résultat sur `ibex` :**
+- Les 10 puces demandées à 8 ns ou moins tiennent toutes entre 8,10 et 8,49 ns. Celles demandées à 9,9 ns ou plus ne font pas mieux que 10,06 ns.
+- La plus rapide est t0191 : demandée à 6,98 ns, elle tient 8,10 ns, soit 123 MHz. Le concours l'a classée « trop lente ».
+- Les 13 puces les plus rapides sont toutes classées « trop lentes ». La gagnante, t0163, tient 10,09 ns, soit 99 MHz.
+- Avec cette mesure, l'ordre serait TPE, le hasard, l'IA, puis la dichotomie.
+**Résultat sur `riscv32i` :** l'IA reste au niveau du meilleur : 6,41 ns contre 6,38 ns pour TPE.
+**Cause probable, pas prouvée :** quand la marge est très négative, OpenROAD agrandit beaucoup plus de portes. t0191 a 19 % de surface de
+cellules en plus que t0163.
+**Pourquoi l'IA ne l'a pas vu :** elle n'a jamais demandé moins de 9,9 ns. Le verdict disait seulement « trop lente ».
+**Le classement ne change pas :** la règle était fixée avant le premier essai. On note le défaut, on ne change pas la règle après coup.
+**Leçon :** une note mal choisie cache les meilleurs résultats. Si un modèle apprend avec cette note, il apprendra à éviter les bonnes puces.
+**Fausses pistes de mon script :**
+- Relire les fils (SPEF) une deuxième fois donnait des marges fausses. Il faut les lire une seule fois.
+- Les délais d'entrée s'ajoutaient d'une horloge à l'autre. Il faut effacer l'ancienne horloge avant de lire la nouvelle.
+- Avec des bornes entières (6 et 17), le calcul du milieu se faisait en entiers : le script a tourné 49 minutes pour rien.
+**Question pour réviser :** une puce « ratée » peut-elle être plus rapide qu'une puce « valide » ? Comment ?
 **Avec mes mots :**
