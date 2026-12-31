@@ -435,6 +435,11 @@ free at night; no entrant sees the others. 12 trials take about 4 h 40, the four
 in one night. An entrant that has started finishes its 12 trials, even if the computer stops in between. No
 ranking before all four are done. t0154 belongs to nobody, and no entrant is told about it.
 
+All four entrants are done (t0155 to t0203, 2026-12-31). Two runs decided now, before they start, outside the comparison
+(entrant `check`), the same two as for `riscv32i`:
+1. repeat the best chip, t0163, to compare DEF and netlist byte for byte;
+2. published settings at 10.2 ns, the clock of t0163. If valid, the settings of the LLM were not needed.
+
 ## Reference clock (decided 2026-12-29)
 `docs/plan.md` marks any negative setup slack as `infeasible`. The `gcd` baseline
 has -1.24 ns at its default 1.1 ns clock, so it would be rejected. The owner
