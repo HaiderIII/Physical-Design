@@ -1002,8 +1002,8 @@ Répondre toujours la moyenne se trompe de 0,225 ns. Le verdict valide ou non es
 **But :** comprendre un point étrange. Demandée à 8 ns, la puce publiée manque de 0,232 ns. Demandée à 10 ns, elle manque de 0,377 ns. Plus on
 lui laisse de temps, plus elle rate !
 **Fait :** `scripts/real_limit.sh` prend une puce finie et cherche l'horloge la plus rapide qu'elle tient vraiment. Le dessin et les fils ne
-changent pas, seul l'outil de timing travaille. 101 puces `ibex` et `riscv32i` mesurées.
-**Contrôle :** à la fin, le script revient à l'horloge de départ et doit retrouver la même marge. Il l'a retrouvée pour les 101 puces.
+changent pas, seul l'outil de timing travaille. 102 puces `ibex` et `riscv32i` mesurées.
+**Contrôle :** à la fin, le script revient à l'horloge de départ et doit retrouver la même marge. Il l'a retrouvée pour les 102 puces.
 **Résultat sur `ibex` :**
 - Les 10 puces demandées à 8 ns ou moins tiennent toutes entre 8,10 et 8,49 ns. Celles demandées à 9,9 ns ou plus ne font pas mieux que 10,06 ns.
 - La plus rapide est t0191 : demandée à 6,98 ns, elle tient 8,10 ns, soit 123 MHz. Le concours l'a classée « trop lente ».
@@ -1012,7 +1012,8 @@ changent pas, seul l'outil de timing travaille. 101 puces `ibex` et `riscv32i` m
 **Résultat sur `riscv32i` :** l'IA reste au niveau du meilleur : 6,41 ns contre 6,38 ns pour TPE.
 **Cause probable, pas prouvée :** quand la marge est très négative, OpenROAD agrandit beaucoup plus de portes. t0191 a 19 % de surface de
 cellules en plus que t0163.
-**Pourquoi l'IA ne l'a pas vu :** elle n'a jamais demandé moins de 9,9 ns. Le verdict disait seulement « trop lente ».
+**Pourquoi l'IA ne l'a pas vu :** elle n'a jamais demandé moins de 9,9 ns. La règle ne la poussait pas à essayer : une puce trop lente
+vaut zéro, même si elle est la plus rapide de toutes.
 **Le classement ne change pas :** la règle était fixée avant le premier essai. On note le défaut, on ne change pas la règle après coup.
 **Leçon :** une note mal choisie cache les meilleurs résultats. Si un modèle apprend avec cette note, il apprendra à éviter les bonnes puces.
 **Fausses pistes de mon script :**

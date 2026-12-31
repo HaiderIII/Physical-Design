@@ -456,7 +456,7 @@ applies: 7 right verdicts each, median slack error 152 ps for the LLM and 233 ps
 ### The clock really met (2026-12-31, measured after the contest, it does not change the ranking)
 The score is the clock asked for, if the chip meets it. `scripts/real_limit.sh` measures something else: the shortest clock that the
 finished chip meets, with the same layout and the same wires. Only the timing tool runs, about 40 s per chip. Control on each chip: back at
-the first clock, the slack must be the same. 101 chips measured, in `runs/limits/`.
+the first clock, the slack must be the same. 102 chips measured, in `runs/limits/`.
 
 | Entrant on `ibex` | Best clock really met | Asked for | Verdict in the contest |
 |---|---|---|---|
@@ -467,7 +467,7 @@ the first clock, the slack must be the same. 101 chips measured, in `runs/limits
 
 - On `ibex`, the 10 chips asked for 8 ns or less all meet 8.10 to 8.49 ns. Every chip asked for 9.9 ns or more needs 10.06 ns
   or more. **The 13 fastest chips are all "infeasible".** With this measure the LLM would be third, not first.
-- Neither the LLM (never below 9.9 ns) nor bisection (never below 10 ns) could find it: the verdict only said "too slow".
+- The LLM never asked for less than 9.9 ns, bisection for less than 10 ns: neither saw it. The rules did not push them to look.
 - On `riscv32i` the LLM keeps its place, within 0.03 ns: 6.41 ns against 6.38 ns for TPE. But random gives 6.53 ns when asked for
   4.95 ns, and its best valid chip meets only 7.75 ns.
 - Likely reason, not proven: with a large negative slack, OpenROAD resizes and buffers much more. The chips are bigger: t0191 has
