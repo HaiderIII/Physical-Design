@@ -1,431 +1,1038 @@
 % Cahier d'apprentissage PyTorch. Compiler : latexmk -pdf pytorch.tex   Contrôler : scripts/check_pytorch.py
-% Chaque bloc « code » est exécuté par le contrôle, et le bloc « sortie » qui suit doit être identique.
-% Règle : ne jamais mettre ici la réponse d'un trou « À TOI » de predictor/.
+% Chaque bloc « python » est exécuté par le contrôle, et le bloc « affiche » qui suit doit être identique.
+% Règle : la réponse d'un trou « À TOI » n'entre ici qu'après que Faiz l'a trouvée.
 \documentclass[11pt]{article}
 \input{preambule}
-\usepackage{fancyvrb}
+\usepackage{amsmath,listings,textcomp}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{listings}
 \hypersetup{pdftitle={Apprendre PyTorch avec nos puces}}
-\fvset{listparameters=\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}
-\DefineVerbatimEnvironment{code}{Verbatim}{formatcom=\shorthandoff{:;!?}\color{encre},frame=leftline,framerule=1.2mm,rulecolor=\color{donneefond},framesep=4mm,fontsize=\normalsize}
-\DefineVerbatimEnvironment{sortie}{Verbatim}{formatcom=\shorthandoff{:;!?}\color{gris},frame=leftline,framerule=1.2mm,rulecolor=\color{grille},framesep=4mm,fontsize=\normalsize}
-\pgfplotsset{discard if not/.style 2 args={x filter/.append code={\edef\lu{\thisrow{#1}}\edef\voulu{#2}\ifx\lu\voulu\else\def\pgfmathresult{nan}\fi}}}
-\newcommand{\affiche}{\par{\small\color{gris}Ce que Python affiche :}\par}
-\begin{document}
 
+% ---- une couleur par grandeur, la même dans les maths, le code et les figures
+\definecolor{cw}{HTML}{7F3600}
+\definecolor{cb}{HTML}{175419}
+\colorlet{ch}{horloge}
+\colorlet{cm}{donneefond}
+\colorlet{ce}{probleme}
+\newcommand{\vw}{\textcolor{cw}{\textbf{w}}}
+\newcommand{\vb}{\textcolor{cb}{\textbf{b}}}
+\newcommand{\vh}{\textcolor{ch}{\textbf{horloge}}}
+\newcommand{\vkm}{\textcolor{ch}{\textbf{km}}}
+\newcommand{\vm}{\textcolor{cm}{\textbf{marge}}}
+\newcommand{\vp}{\textcolor{cm}{\textbf{prix}}}
+\newcommand{\vd}{\textcolor{cm}{\textbf{devinee}}}
+\newcommand{\vv}{\textcolor{cm}{\textbf{vraie}}}
+\newcommand{\ve}{\textcolor{ce}{\textbf{e}}}
+
+\pgfplotsset{discard if not/.style 2 args={x filter/.append code={\edef\lu{\thisrow{#1}}\edef\voulu{#2}\ifx\lu\voulu\else\def\pgfmathresult{nan}\fi}}}
+
+% ---- les cadres
+\definecolor{fondpython}{HTML}{EEF3FC}
+\definecolor{fondaffiche}{HTML}{F3F3F3}
+\definecolor{maths}{HTML}{004D56}
+\definecolor{fondmaths}{HTML}{EAF5F6}
+\definecolor{fondretenir}{HTML}{FFF4CC}
+\definecolor{titreretenir}{HTML}{FFCC00}
+\definecolor{fondpiege}{HTML}{FDEFEF}
+\definecolor{fondtoi}{HTML}{EDF6ED}
+\lstdefinestyle{py}{basicstyle=\ttfamily\color{encre},columns=fullflexible,keepspaces=true,upquote=true,showstringspaces=false,
+  aboveskip=0pt,belowskip=0pt,commentstyle=\color{gris},morecomment=[l]{\#},morestring=[b]",stringstyle=\color{encre},
+  keywordstyle=\bfseries,morekeywords={def,return,for,in,with,import,from,print},
+  emph={[1]w},emphstyle={[1]\color{cw}\bfseries},
+  emph={[2]b},emphstyle={[2]\color{cb}\bfseries},
+  emph={[3]horloge,km,h},emphstyle={[3]\color{ch}\bfseries},
+  emph={[4]vraie,devinee,prix,marge,v,d},emphstyle={[4]\color{cm}\bfseries},
+  emph={[5]e,erreur},emphstyle={[5]\color{ce}\bfseries},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {É}{{\'E}}1}
+\lstdefinestyle{brut}{basicstyle=\ttfamily\color{encre},columns=fullflexible,keepspaces=true,upquote=true,aboveskip=0pt,belowskip=0pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1}
+\tcbset{cadre/.style={enhanced,sharp corners,boxrule=.5pt,left=3mm,right=3mm,top=1.6mm,bottom=1.6mm,toptitle=.7mm,bottomtitle=.7mm,
+  fonttitle=\bfseries\small,coltitle=white,coltext=encre,before skip=3mm,after skip=3mm,before upper={\raggedright}}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcblisting{python}[1][Python]{cadre,colback=fondpython,colframe=donneefond,title={#1},listing only,listing options={style=py}}
+\newtcblisting{affiche}{cadre,colback=fondaffiche,colframe=gris,title={Ce que Python affiche},listing only,listing options={style=brut},before skip=-1.5mm}
+\newtcblisting{terminal}{cadre,colback=white,colframe=encre,title={Dans le terminal},listing only,listing options={style=brut}}
+\newtcolorbox{enmaths}[1][En maths]{cadre,colback=fondmaths,colframe=maths,title={#1}}
+\newtcolorbox{aretenir}{cadre,colback=fondretenir,colframe=titreretenir,coltitle=encre,title={À retenir}}
+\newtcolorbox{piege}[1][Piège]{cadre,colback=fondpiege,colframe=probleme,title={#1}}
+\newtcolorbox{atoi}[1][À toi]{cadre,colback=fondtoi,colframe=cb,title={#1}}
+\newcommand{\calcul}[1]{\begin{center}\large #1\end{center}}
+
+\titleformat{\section}{\needspace{8\baselineskip}\fontsize{21}{25}\selectfont\bfseries\color{donneefond}}{\colorbox{donneefond}{\textcolor{white}{\,\thesection\,}}}{4mm}{}
+\titleformat{\subsection}{\needspace{6\baselineskip}\large\bfseries\color{donneefond}}{}{0pt}{}
+\makeatletter\renewcommand*{\l@section}[2]{\par\noindent{\def\numberline##1{\makebox[9mm][l]{\textbf{##1}}}#1\hfill\color{gris}#2}\par\vspace{.8mm}}\makeatother
+\setlist[itemize]{label=\textcolor{donneefond}{\rule[.25ex]{1.3mm}{1.3mm}}}
+
+\begin{document}
+% ------------------------------------------------------------------ couverture
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
-\fill[donneefond] (current page.north west) rectangle ([yshift=-108mm]current page.north east);
+\fill[donneefond] (current page.north west) rectangle ([yshift=-88mm]current page.north east);
 \node[anchor=south west,inner sep=0,align=left,text=white,font=\fontsize{42}{48}\selectfont\bfseries]
-  at ([xshift=24mm,yshift=-94mm]current page.north west) {Apprendre PyTorch\\avec nos puces};
+  at ([xshift=24mm,yshift=-74mm]current page.north west) {Apprendre PyTorch\\avec nos puces};
 \end{tikzpicture}
-\par\vspace*{88mm}
-{\Large Mon cahier d'apprentissage. On part de zéro, une idée à la fois, avec des petits exemples à taper soi-même.\par}
-\vspace{6mm}
+\par\vspace*{68mm}
+{\Large Leçon 1 : une droite qui devine la marge d'une puce.\par}
+\vspace{3mm}
 \sommaire
-\vfill
-{\small Projet orfs-sky130, 31 décembre 2026. Un chapitre s'ajoute à chaque leçon. Mes réponses vont dans \cmd{predictor/mes-notes.md}.}
-\newpage
-
-% ------------------------------------------------------------------
-\section{Le chemin}
-\textbf{Le but :} un modèle qui devine la marge d'une puce avant de la fabriquer. Fabriquer une puce prend de une minute à plus d'une heure. Deviner prend moins d'une seconde.
-
-\begin{center}
-\begin{tabularx}{\linewidth}{@{}p{18mm}p{44mm}Y@{}}
-\toprule
-\textbf{Leçon} & \textbf{Ce qu'on construit} & \textbf{Ce qu'on apprend}\\\midrule
-1, en cours & Une droite & Tenseur, erreur, gradient, pas, puces cachées\\
-2 & Un petit réseau de neurones & Suivre une forme qui n'est pas droite\\
-3 & Le même, avec plus de réglages & Donner plusieurs informations au modèle\\
-4 & Un examen & Essayer le modèle sur un autre circuit\\\bottomrule
+\subsection{Les couleurs du cahier}
+Chaque grandeur garde \textbf{la même couleur} dans les maths, dans le code et dans les figures.
+\begin{center}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}P{34mm}YP{34mm}Y@{}}
+\vw & la pente & \vh, \vkm & ce qu'on connaît\\
+\vb & le départ & \vm, \vp & ce qu'on devine\\
+\ve & l'erreur & \textbf{pas} & la taille d'une correction\\
 \end{tabularx}\end{center}
-
-\subsection{Comment travailler avec ce cahier}
-\begin{enumerate}
-\item Lis un chapitre. Il y a une seule idée par chapitre.
-\item Tape l'exemple toi-même, et \textbf{devine le résultat avant d'appuyer sur Entrée}.
-\item Quand le chapitre 7 est fini, remplis les trous de \cmd{lecon1.py}.
-\item Écris tes réponses et tes erreurs dans \cmd{mes-notes.md}. Une erreur notée ne revient pas.
-\end{enumerate}
-
-\subsection{Ouvrir Python pour essayer}
-Dans un terminal, depuis le dossier \cmd{orfs-sky130} :
-\begin{Verbatim}[formatcom=\shorthandoff{:;!?},xleftmargin=5mm]
-.venv-torch/bin/python
-\end{Verbatim}
-Trois flèches \cmd{>{}>{}>} apparaissent : Python attend une ligne. Commence toujours par \cmd{import torch}. Après une boucle ou une fonction, appuie une fois de plus sur Entrée : la ligne vide dit que le bloc est fini. Pour sortir, tape \cmd{exit()}.
-
-Python écrit les nombres avec un point : 2,5 s'écrit \cmd{2.5}.
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=2mm,raster row skip=2mm]
+\begin{enmaths}\small La formule\end{enmaths}
+\begin{tcolorbox}[cadre,colback=fondpython,colframe=donneefond,title=Python]\small Le même calcul, en code\end{tcolorbox}
+\begin{tcolorbox}[cadre,colback=fondaffiche,colframe=gris,title=Ce que Python affiche]\small Le résultat, vraiment obtenu\end{tcolorbox}
+\begin{aretenir}\small L'idée à garder\end{aretenir}
+\begin{piege}\small L'erreur facile à faire\end{piege}
+\begin{atoi}\small Un exercice\end{atoi}
+\end{tcbraster}
 \newpage
 
 % ------------------------------------------------------------------
-\section{Lire le Python de la leçon}
-Il faut peu de Python pour commencer. Voici ce qui revient dans la leçon.
-
-\subsection{Une fonction : def et return}
-Une fonction est une petite machine. On lui donne des valeurs, elle rend un résultat.
-\begin{code}
-def periode_en_mhz(periode_ns):
-    return 1000 / periode_ns
-
-print(periode_en_mhz(2.5))
-\end{code}
-\affiche
-\begin{sortie}
-400.0
-\end{sortie}
-\cmd{return} donne le résultat à celui qui a appelé la fonction. \cmd{return None} veut dire « je ne rends rien ». C'est ce que font les trous de la leçon tant qu'ils sont vides.
-
-\subsection{Le décalage compte}
-Les espaces au début d'une ligne disent à quel bloc elle appartient. Ici, quatre espaces mettent \cmd{print} dans la boucle.
-\begin{code}
-for tour in range(3):
-    print("tour", tour)
-print("fini")
-\end{code}
-\affiche
-\begin{sortie}
-tour 0
-tour 1
-tour 2
-fini
-\end{sortie}
-\cmd{range(3)} compte trois tours et commence à 0.
-
-\subsection{Quatre écritures à reconnaître}
-\begin{tabularx}{\linewidth}{@{}p{42mm}Y@{}}
+\section{La feuille à garder sous les yeux}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}P{45mm}P{58mm}Y@{}}
 \toprule
-\textbf{On lit} & \textbf{Cela veut dire}\\\midrule
-\cmd{x ** 2} & x au carré, donc x multiplié par x\\
-\cmd{x -= 3} & enlever 3 à x, et garder le résultat dans x\\
-\cmd{with ... :} & tout le bloc décalé en dessous suit une règle spéciale\\
-\cmd{\# texte} & un commentaire pour l'humain : Python ne le lit pas\\\bottomrule
+\textbf{En maths} & \textbf{En Python} & \textbf{Ce que ça veut dire}\\\midrule
+\vm{} = \vw{} × \vh{} + \vb & \cmd{\vw{} * \vh{} + \vb} & Deviner avec une droite\\
+deviné − vrai & \cmd{\vd{} - \vv} & L'écart\\
+(…)² & \cmd{(...) ** 2} & Au carré\\
+moyenne de x & \cmd{x.mean()} & Un seul nombre pour tous\\
+pente de l'erreur & \cmd{\ve.backward()} & Calculer les gradients\\
+gradient de \vw & \cmd{\vw.grad} & La pente, rangée dans \vw\\
+\vw{} ← \vw{} − pas × gradient & \cmd{\vw{} -= pas * \vw.grad} & Corriger \vw\\
+\vb{} ← \vb{} − pas × gradient & \cmd{\vb{} -= pas * \vb.grad} & Corriger \vb\\
+gradient ← 0 & \cmd{\vw.grad.zero\_()} & Oublier l'ancien gradient\\\bottomrule
+\end{tabularx}
+\renewcommand{\arraystretch}{1}
+
+\begin{figure}[H]
+\begin{tikzpicture}[node distance=7mm]
+\node[bloc,text width=27mm,minimum height=17mm,draw=cm,line width=1.2pt] (a) {\textbf{1. Deviner}\\avec \vw{} et \vb};
+\node[bloc,text width=27mm,minimum height=17mm,right=of a,draw=ce,line width=1.2pt] (b) {\textbf{2. Mesurer}\\l'erreur \ve};
+\node[bloc,text width=27mm,minimum height=17mm,right=of b,draw=cw,line width=1.2pt] (c) {\textbf{3. Gradients}\\\cmd{\ve.backward()}};
+\node[bloc,text width=27mm,minimum height=17mm,right=of c,draw=cb,line width=1.2pt] (d) {\textbf{4. Corriger}\\\vw{} et \vb};
+\draw[signal,->] (a)--(b);\draw[signal,->] (b)--(c);\draw[signal,->] (c)--(d);
+\draw[signal,->] (d.south)-- ++(0,-8mm) -| node[pos=.25,below,font=\small,text=encre]{gradients à zéro, puis on recommence} (a.south);
+\end{tikzpicture}
+\caption{Un tour d'apprentissage. Les grands modèles d'IA suivent la même boucle, avec des milliards de boutons au lieu de deux.}
+\end{figure}
+
+\begin{tabularx}{\linewidth}{@{}P{38mm}P{52mm}Y@{}}
+\toprule
+\textbf{Je vois} & \textbf{Cela veut dire} & \textbf{Je fais}\\\midrule
+L'erreur ne bouge pas & \vw{} et \vb{} ne sont pas corrigés & Vérifier \cmd{backward()} et les \cmd{-=}\\
+Elle baisse très lentement & Pas trop petit & Augmenter le pas\\
+Elle explose, \cmd{inf}, \cmd{nan} & Pas trop grand, ou signe faux & Réduire le pas, vérifier le moins\\
+Un message rouge & Python ne comprend pas & Lire la \textbf{dernière} ligne\\\bottomrule
 \end{tabularx}
 \newpage
 
 % ------------------------------------------------------------------
-\section{Le tenseur : calculer sur tout d'un coup}
-Un \textbf{tenseur} est une liste ou un tableau de nombres. Quand on calcule dessus, le calcul se fait sur chaque nombre, sans boucle.
-\begin{code}
-import torch
-longueurs = torch.tensor([1.0, 2.0, 4.0])
-print(longueurs * 10)
-print(longueurs + 1)
-print(longueurs.shape)
-\end{code}
-\affiche
-\begin{sortie}
-tensor([10., 20., 40.])
-tensor([2., 3., 5.])
-torch.Size([3])
-\end{sortie}
-\cmd{shape} donne la forme : ici, trois nombres. Regarde-la dès que quelque chose t'étonne.
+\section{Pourquoi on fait ça}
+\textbf{Le but : deviner la marge de temps d'une puce avant de la construire.}
 
-\subsection{Deux tenseurs ensemble}
-Deux tenseurs de même forme se combinent place par place : le premier avec le premier, le deuxième avec le deuxième.
-\begin{code}
-a = torch.tensor([5.0, 8.0])
-b = torch.tensor([1.0, 10.0])
-print(a - b)
-\end{code}
-\affiche
-\begin{sortie}
-tensor([ 4., -2.])
-\end{sortie}
+Avec OpenROAD, construire la petite puce \cmd{gcd} prend environ une minute. Pour \cmd{ibex}, il faut de dix minutes à plus d'une heure. Le modèle répond en moins d'une seconde.
 
-\subsection{Résumer un tenseur en un nombre}
-\begin{code}
-notes = torch.tensor([10.0, 14.0, 18.0])
-print(notes.mean())
-print(notes.mean().item())
-\end{code}
-\affiche
-\begin{sortie}
-tensor(14.)
-14.0
-\end{sortie}
-\cmd{mean()} fait la moyenne. Le résultat est encore un tenseur, avec un seul nombre dedans. \cmd{item()} sort ce nombre pour l'afficher.
+Imagine 1 000 réglages à essayer :
+\begin{enumerate}
+\item Le modèle devine les 1 000 marges, presque tout de suite.
+\item On garde les 10 réglages les plus prometteurs.
+\item On construit \textbf{seulement ces 10} pour vérifier.
+\end{enumerate}
+C'est comme la météo : elle ne remplace pas un regard dehors, mais elle aide à choisir son jour.
 
-\retenir{Dans la leçon, \cmd{horloge} est un tenseur de 75 nombres. Une seule formule devine donc 75 marges d'un coup.}
+\begin{piege}[Ce que le modèle ne fait pas]
+\begin{itemize}
+\item \textbf{Il ne remplace pas la vérification.} On construit toujours la puce choisie.
+\item \textbf{Il ne connaît que} \cmd{gcd}. Un autre circuit demande d'autres exemples.
+\item \textbf{Il ne regarde que l'horloge.} Les autres réglages viendront à la leçon 3.
+\end{itemize}
+\end{piege}
+
+\subsection{Le chemin}
+\begin{tabularx}{\linewidth}{@{}P{20mm}P{50mm}Y@{}}
+\toprule
+\textbf{Leçon} & \textbf{Ce qu'on construit} & \textbf{Ce qu'on apprend}\\\midrule
+\textbf{1, faite} & Une droite & Tenseur, erreur, gradient, pas, examen\\
+2 & Un petit réseau de neurones & Suivre une forme qui plie\\
+3 & Le même, avec plus de réglages & Donner plusieurs informations\\
+4 & Un examen sur un autre circuit & Savoir si le modèle a compris\\\bottomrule
+\end{tabularx}
+
+\subsection{Comment utiliser ces feuilles}
+Une idée par chapitre, et chaque chapitre commence sur une page neuve. Garde le cahier ouvert à côté de l'écran. Les places vides sont pour tes notes. Tape les exemples toi-même, et \textbf{devine le résultat avant d'appuyer sur Entrée}.
+\begin{terminal}
+cd ~/projects/semiconductor/Physical-Design/orfs-sky130
+.venv-torch/bin/python
+\end{terminal}
+Trois flèches \cmd{>{}>{}>} apparaissent : Python attend une ligne. Commence par \cmd{import torch}. Après une boucle ou une fonction, appuie une fois de plus sur Entrée. Pour sortir : \cmd{exit()}.
 \newpage
 
 % ------------------------------------------------------------------
-\section{L'erreur : un seul nombre pour juger}
-Pour s'améliorer, il faut savoir à quel point on se trompe. On résume tout en \textbf{un seul nombre}, l'erreur. En anglais : \emph{loss}. Zéro serait parfait.
+\section{L'horloge et la marge}
+L'horloge d'une puce fait seulement 1, 0, 1, 0… Ce qui compte pour nous, c'est \textbf{le temps entre deux montées} : la \textbf{période}.
+\begin{figure}[H]
+\begin{tikzpicture}[x=12mm,y=9mm]
+\draw[top,line width=1.6pt] (0,0)--(1,0)--(1,1)--(3.5,1)--(3.5,0)--(6,0)--(6,1)--(8.5,1)--(8.5,0)--(10.5,0);
+\node[text=ch] at (2.25,.5) {\textbf{1}};\node[text=ch] at (4.75,.5) {\textbf{0}};\node[text=ch] at (7.25,.5) {\textbf{1}};
+\draw[<->,line width=.9pt] (1,-.55)--node[below=1mm]{période = l'horloge demandée, par exemple 2,5 ns}(6,-.55);
+\draw[repere,dashed] (1,-.6)--(1,2.5);\draw[repere,dashed] (6,-.6)--(6,2.5);
+\draw[->,draw=cm,line width=1.6pt] (1,1.6)--node[above,text=cm]{la donnée traverse les portes}(4.9,1.6);
+\draw[<->,draw=cb,line width=1.2pt] (4.95,1.6)--node[above,text=cb]{\textbf{marge}}(5.95,1.6);
+\node[above,font=\small] at (1,2.5) {départ};\node[above,font=\small] at (6,2.5) {limite};
+\end{tikzpicture}
+\caption{La donnée part à une montée. Elle doit arriver avant la montée suivante, comme on arrive avant le départ d'un bus.}
+\end{figure}
 
-\subsection{Pourquoi pas la simple moyenne des écarts ?}
-Voici deux puces inventées. Les deux réponses sont fausses.
+\begin{enmaths}
+\calcul{\vm{} = temps disponible − temps du trajet}
+Marge positive : la donnée arrive à temps, la puce est \textbf{réussie}. Marge négative : trop tard, la puce est \textbf{ratée}. En anglais, la marge s'appelle le \emph{slack}.
+\end{enmaths}
+Exemple inventé : la donnée met 2 ns à traverser. On essaie trois horloges.
+\begin{python}
+trajet = 2.0
+for horloge in [3.0, 2.5, 1.5]:
+    marge = horloge - trajet
+    print(horloge, marge)
+\end{python}
+\begin{affiche}
+3.0 1.0
+2.5 0.5
+1.5 -0.5
+\end{affiche}
+La puce à 1,5 ns est ratée : il lui manque 0,5 ns.
+\newpage
+
+\subsection{D'où viennent les vraies marges ?}
+Le modèle a besoin d'exemples dont on connaît la réponse. Nous avons \textbf{94 puces} \cmd{gcd}, construites par OpenROAD. Son outil de timing regarde tous les trajets et garde \textbf{celui qui a le moins de marge}.
+
+Pour la puce t0028, l'horloge demandée était de 3,537 ns :
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+La donnée doit être arrivée avant & 3,12 ns\\
+La donnée arrive à & 2,71 ns\\\midrule
+\textbf{Marge} & \textbf{0,41 ns}\\\bottomrule
+\end{tabular}\end{center}
+La limite est plus courte que l'horloge, car la fin de ce trajet est réservée au circuit branché derrière.
+
+\begin{figure}[H]
+\begin{tikzpicture}[node distance=6mm]
+\node[bloc,text width=29mm,minimum height=15mm] (a) {\textbf{OpenROAD}\\dessine la puce};
+\node[bloc,text width=29mm,minimum height=15mm,right=of a] (b) {\textbf{Un rapport}\\{\small worst slack 0.41}};
+\node[bloc,text width=29mm,minimum height=15mm,right=of b] (c) {\textbf{gcd.csv}\\une ligne par puce};
+\node[bloc,text width=29mm,minimum height=15mm,right=of c,draw=cm,line width=1.2pt] (d) {\textbf{Le tenseur}\\\cmd{\vv}};
+\draw[signal,->] (a)--(b);\draw[signal,->] (b)--(c);\draw[signal,->] (c)--(d);
+\end{tikzpicture}
+\caption{Le trajet d'un nombre, de la puce jusqu'au modèle.}
+\end{figure}
+
+\begin{aretenir}
+« Vraie » veut dire \textbf{mesurée par l'outil de timing}. Ces puces ne sont pas sorties d'une usine.
+\end{aretenir}
+
+\begin{atoi}[À toi : avec mes mots]
+La puce t0029 a une horloge de 0,919 ns et une marge de −1,495 ns. Est-elle réussie ou ratée, et pourquoi ?
+\vspace{9mm}{\color{trait}\hrule}\vspace{9mm}{\color{trait}\hrule}\vspace{2mm}
+\end{atoi}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le Python qu'il faut}
+\subsection{Une variable : une boîte avec un nom}
+\begin{python}
+pas = 0.1
+pas = pas * 2
+print(pas)
+\end{python}
+\begin{affiche}
+0.2
+\end{affiche}
+\begin{piege}[Piège : le signe égal]
+En maths, « x = x × 2 » serait faux pour x = 0,1. En Python, \cmd{=} veut dire \textbf{« range dans »} : calcule à droite, puis range le résultat à gauche.
+\end{piege}
+
+\subsection{Une fonction : une petite machine}
+On lui donne des valeurs, elle rend un résultat.
+\begin{python}
+def prix_taxi(km, w, b):
+    return w * km + b
+
+print(prix_taxi(5, 2, 3))
+\end{python}
+\begin{affiche}
+13
+\end{affiche}
+\begin{tabularx}{\linewidth}{@{}P{42mm}Y@{}}
+\toprule
+\cmd{def prix\_taxi} & Je fabrique une machine qui s'appelle \cmd{prix\_taxi}\\
+\cmd{(\vkm, \vw, \vb)} & Ce qu'on met dedans, \textbf{dans cet ordre}\\
+\cmd{return ...} & Ce qui en sort\\
+\cmd{prix\_taxi(5, 2, 3)} & Je l'utilise : \vkm{} vaut 5, \vw{} vaut 2, \vb{} vaut 3\\\bottomrule
+\end{tabularx}
+
+\cmd{return None} veut dire « je ne rends rien ». Un trou vide de la leçon faisait exactement cela.
+\newpage
+
+\subsection{Le décalage : qui est dans la boucle ?}
+\begin{python}
+for tour in range(3):
+    print("tour", tour)
+print("fini")
+\end{python}
+\begin{affiche}
+tour 0
+tour 1
+tour 2
+fini
+\end{affiche}
+Les \textbf{4 espaces} mettent la ligne dans la boucle. \cmd{range(3)} fait trois tours et compte à partir de 0.
+
+\subsection{Les écritures de la leçon}
+\begin{tabularx}{\linewidth}{@{}P{46mm}Y@{}}
+\toprule
+\textbf{On lit} & \textbf{Cela veut dire}\\\midrule
+\cmd{x * 2} & x multiplié par 2\\
+\cmd{x ** 2} & x au carré, donc x multiplié par x\\
+\cmd{x -= 3} & enlève 3 à x, et range le résultat dans x\\
+\cmd{import torch} & charge PyTorch, pour pouvoir s'en servir\\
+\cmd{x.mean()} & le point : demande à x de faire quelque chose\\
+\cmd{pas=0.05} dans un \cmd{def} & la valeur utilisée si on n'en donne pas une autre\\
+\cmd{with ... :} & tout le bloc décalé en dessous suit une règle spéciale\\
+\cmd{\# texte} & un commentaire pour l'humain, Python ne le lit pas\\\bottomrule
+\end{tabularx}
+
+\begin{piege}[Piège : les parenthèses]
+Le carré passe \textbf{avant} la soustraction. Sans parenthèses, seul le deuxième nombre est mis au carré.
+\end{piege}
+\begin{python}
+print(1 - 3 ** 2)
+print((1 - 3) ** 2)
+\end{python}
+\begin{affiche}
+-8
+4
+\end{affiche}
+Python écrit les nombres avec un \textbf{point} : 2,5 s'écrit \cmd{2.5}.
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le tenseur}
+Un \textbf{tenseur} est une boîte de nombres bien rangés. On calcule sur toutes les cases \textbf{d'un seul coup}.
+\begin{figure}[H]
+\begin{tikzpicture}[x=11mm,y=8mm,case/.style={draw=encre,fill=fondpython,minimum width=11mm,minimum height=8mm,inner sep=0,font=\ttfamily}]
+\node[case] at (0,0) {5.0};
+\node[align=center,font=\small] at (0,-2) {\textbf{un nombre}\\\cmd{shape : []}};
+\foreach \x/\t in {2.6/2.5,3.6/3.0,4.6/2.0} \node[case] at (\x,0) {\t};
+\node[align=center,font=\small] at (3.6,-2) {\textbf{une liste}\\\cmd{shape : [3]}};
+\foreach \y/\g/\h in {.8/2.5/45.,0/3.0/30.,-.8/2.0/60.} {\node[case] at (7.6,\y) {\g};\node[case] at (8.6,\y) {\h};}
+\node[align=center,font=\small] at (8.1,-2) {\textbf{un tableau}\\\cmd{shape : [3, 2]}};
+\end{tikzpicture}
+\caption{Trois tenseurs. La forme, \cmd{shape}, dit combien il y a de cases dans chaque direction.}
+\end{figure}
+
+\subsection{Pourquoi pas une simple liste Python ?}
+\begin{python}
+import torch
+print([5.0, 10.0] * 2)
+print(torch.tensor([5.0, 10.0]) * 2)
+\end{python}
+\begin{affiche}
+[5.0, 10.0, 5.0, 10.0]
+tensor([10., 20.])
+\end{affiche}
+Python répète sa liste. Le tenseur, lui, \textbf{fait le calcul} dans chaque case. Il sait aussi calculer les gradients.
+
+\subsection{Le taxi : 3 € au départ, 2 € par kilomètre}
+\begin{python}
+km = torch.tensor([5.0, 10.0])
+print(km * 2)
+print(km * 2 + 3)
+\end{python}
+\begin{affiche}
+tensor([10., 20.])
+tensor([13., 23.])
+\end{affiche}
+Une seule ligne donne les deux prix. Avec 75 trajets, ce serait la \textbf{même} ligne.
+\newpage
+
+\subsection{Deux tenseurs ensemble : case par case}
+\begin{python}
+devinee = torch.tensor([5.0, 1.0])
+vraie = torch.tensor([3.0, 3.0])
+print(devinee - vraie)
+\end{python}
+\begin{affiche}
+tensor([ 2., -2.])
+\end{affiche}
+
+\subsection{Prendre quelques cases, et résumer}
+\begin{python}
+x = torch.tensor([10.0, 14.0, 18.0, 30.0])
+print(x[0], x[1:3])
+print(x.mean(), x.mean().item())
+print(x.shape)
+\end{python}
+\begin{affiche}
+tensor(10.) tensor([14., 18.])
+tensor(18.) 18.0
+torch.Size([4])
+\end{affiche}
+\begin{itemize}
+\item \cmd{x[0]} : la \textbf{première} case. On compte à partir de 0.
+\item \cmd{x[1:3]} : les cases 1 et 2. La dernière, 3, n'est pas comprise.
+\item \cmd{mean()} : la moyenne, encore dans un tenseur. \cmd{item()} sort le nombre.
+\end{itemize}
+
+\subsection{Quatre vraies puces}
+Dans Python, depuis le dossier \cmd{orfs-sky130} :
+\begin{python}
+from predictor.lecon1 import lire
+horloge, vraie = lire("train")
+h = horloge[16:20]
+v = vraie[16:20]
+\end{python}
+Avec \vw{} = 0,5 et \vb{} = −1, choisis au hasard, chaque \textbf{colonne} est une puce et chaque \textbf{ligne} un tenseur :
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Python} & \textbf{t0028} & \textbf{t0029} & \textbf{t0030} & \textbf{t0031}\\\midrule
+% quatre puces
+\cmd{h} & 3,537 & 0,919 & 4,002 & 3,830\\
+\cmd{v} & 0,411 & −1,495 & 0,736 & 0,664\\
+\cmd{d = 0.5 * h - 1} & 0,769 & −0,541 & 1,001 & 0,915\\
+\cmd{d - v} & 0,357 & 0,955 & 0,265 & 0,251\\
+\cmd{(d - v) ** 2} & 0,128 & 0,911 & 0,070 & 0,063\\\midrule
+\cmd{((d - v) ** 2).mean()} & \textbf{0,293} & & & \\\bottomrule
+\end{tabular}\end{center}
+La puce t0029 a le plus grand écart. Une fois au carré, elle pèse presque tout.
+\newpage
+
+% ------------------------------------------------------------------
+\section{La droite : deviner}
+Le prix du taxi est une \textbf{suite arithmétique} : à chaque kilomètre, on ajoute toujours le même nombre.
+\begin{enmaths}
+\begin{center}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcccccc@{}}
+La suite & \(U_n\) & = & \textcolor{cb}{\textbf{3}} & + & \textcolor{cw}{\textbf{2}} × & \textcolor{ch}{\textbf{n}}\\
+Le taxi & \vp & = & \textcolor{cb}{\textbf{3}} & + & \textcolor{cw}{\textbf{2}} × & \vkm\\
+La puce & \vm & = & \vb & + & \vw{} × & \vh\\
+\end{tabular}\end{center}
+\end{enmaths}
+\begin{figure}[H]
+\begin{tikzpicture}
+\begin{axis}[lisible,width=.86\linewidth,height=62mm,xlabel={kilomètres},ylabel={prix (€)},xmin=0,xmax=11,ymin=0,ymax=26,clip=false]
+\addplot[domain=0:11,color=cm,line width=1.6pt]{2*x+3};
+\addplot[only marks,mark=*,mark size=2.6pt,color=cm] coordinates{(5,13)(10,23)};
+\draw[draw=cb,line width=1.8pt] (axis cs:0,0)--(axis cs:0,3);
+\node[anchor=west,text=cb,font=\small] at (axis cs:.15,1.4) {\textbf{b = 3} : le départ};
+\draw[draw=cw,line width=1.4pt] (axis cs:6,15)--(axis cs:7,15)--(axis cs:7,17);
+\node[anchor=west,text=cw,font=\small] at (axis cs:7.1,15.4) {\textbf{w = 2} : ce qu'ajoute 1 km};
+\node[anchor=south east,font=\small] at (axis cs:4.9,13.2) {5 km, 13 €};
+\node[anchor=south east,font=\small] at (axis cs:9.9,23.2) {10 km, 23 €};
+\end{axis}
+\end{tikzpicture}
+\caption{\vw{} penche la droite. \vb{} la monte ou la descend en entier.}
+\end{figure}
+
+\subsection{w et b sont des boutons à régler}
+Pour le taxi, le tarif est affiché. Pour nos puces, \textbf{personne ne connaît} \vw{} \textbf{et} \vb. C'est comme un taxi sans tarif, avec seulement d'anciens tickets : on suppose un prix, on compare, on corrige.
+
+\vw{} dit \textbf{de combien la marge augmente quand l'horloge gagne 1 ns}. La lettre vient de l'anglais \emph{weight}, « poids » : à quel point l'horloge pèse dans la réponse.
+
+\begin{python}[Ta réponse au trou 1]
+def deviner(horloge, w, b):
+    return w * horloge + b
+\end{python}
+\newpage
+
+\subsection{Pourquoi faut-il b ?}
+Avec deux tickets, essayons de bloquer \vb{} à 0 :
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Réglage} & \textbf{5 km (vrai : 13 €)} & \textbf{10 km (vrai : 23 €)}\\\midrule
+\vw{} = 2,6 et \vb{} = 0 & \textbf{13} & \textcolor{ce}{26, faux}\\
+\vw{} = 2,3 et \vb{} = 0 & \textcolor{ce}{11,5, faux} & \textbf{23}\\
+\vw{} = 2 et \vb{} = 3 & \textbf{13} & \textbf{23}\\\bottomrule
+\end{tabular}\end{center}
+Avec \vw{} seul, on réussit un ticket et on rate l'autre.
+
+Pour nos puces, c'est encore plus net. Sans \vb, la marge devinée serait \vw{} × \vh. L'horloge est toujours positive, donc toutes les marges auraient \textbf{le même signe}. On ne pourrait pas avoir une puce ratée et une puce réussie.
+
+\subsection{Les mêmes calculs en Python}
+\begin{python}
+km = torch.tensor([5.0, 10.0])
+print(deviner(km, 2.6, 0))
+print(deviner(km, 2.3, 0))
+print(deviner(km, 2, 3))
+\end{python}
+\begin{affiche}
+tensor([13., 26.])
+tensor([11.5000, 23.0000])
+tensor([13., 23.])
+\end{affiche}
+La fonction écrite pour les puces marche aussi pour le taxi. C'est le même calcul : seuls les noms changent.
+
+\begin{aretenir}
+\textbf{Apprendre, c'est tourner les boutons} \vw{} \textbf{et} \vb{} jusqu'à ce que l'erreur soit petite.
+\end{aretenir}
+\begin{atoi}
+Un taxi prend 4 € au départ et 1,50 € par kilomètre. Combien valent \vw{} et \vb{} ? Quel est le prix pour 6 km ? Vérifie avec \cmd{deviner}.
+\end{atoi}
+\newpage
+
+% ------------------------------------------------------------------
+\section{L'erreur : mesurer}
+Il faut \textbf{un seul nombre} pour dire à quel point on se trompe. Zéro serait parfait. En anglais : \emph{loss}.
+
+\subsection{Pourquoi au carré ?}
 \begin{center}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
  & \textbf{Deviné} & \textbf{Vrai} & \textbf{Écart} & \textbf{Écart au carré}\\\midrule
 Puce A & 5 & 3 & +2 & 4\\
 Puce B & 1 & 3 & −2 & 4\\\midrule
-\textbf{Moyenne} & & & \textbf{0} & \textbf{4}\\\bottomrule
+\textbf{Moyenne} & & & \textcolor{ce}{\textbf{0}} & \textbf{4}\\\bottomrule
 \end{tabular}\end{center}
-La moyenne des écarts vaut 0. On croirait que tout est juste ! Le +2 et le −2 se sont annulés.
+\begin{enumerate}
+\item \textbf{Les écarts ne s'annulent plus.} Sans le carré, la moyenne vaut 0 : on croirait que tout est juste ! Or (−2) × (−2) = 4.
+\item \textbf{Les grosses fautes coûtent plus cher.} Se tromper de 1 coûte 1, se tromper de 3 coûte 9.
+\end{enumerate}
 
-Au carré, un nombre négatif devient positif : −2 × −2 = 4. Les erreurs ne s'annulent plus.
+\begin{enmaths}[En maths : l'erreur quadratique moyenne (MSE)]
+\[ \textcolor{ce}{\mathbf{e}} \;=\; \frac{1}{N}\sum_{i=1}^{N}\bigl(\textcolor{cm}{\text{deviné}_i}-\textcolor{cm}{\text{vrai}_i}\bigr)^2 \]
+\(N\) est le nombre de puces. \(\sum\) veut dire « additionne pour toutes les puces ». Diviser par \(N\) fait la moyenne. « Quadratique » veut simplement dire « au carré ».
+\end{enmaths}
 
-\subsection{Le carré punit les grosses erreurs}
-Se tromper de 1 coûte 1. Se tromper de 3 coûte 9. Une erreur trois fois plus grande coûte neuf fois plus. Le modèle va donc d'abord corriger ses plus grosses fautes.
+\subsection{Le calcul en trois gestes}
+\begin{python}
+devinee = torch.tensor([1.0, 5.0])
+vraie = torch.tensor([2.0, 2.0])
+print(devinee - vraie)
+print((devinee - vraie) ** 2)
+print(((devinee - vraie) ** 2).mean())
+\end{python}
+\begin{affiche}
+tensor([-1.,  3.])
+tensor([1., 9.])
+tensor(5.)
+\end{affiche}
+\newpage
 
-Il y a un revers : une seule puce bizarre, très loin des autres, peut attirer toute la droite vers elle.
+\subsection{Lire la ligne de l'intérieur vers l'extérieur}
+\begin{python}[Ta réponse au trou 2]
+def erreur(devinee, vraie):
+    return ((devinee - vraie) ** 2).mean()
+\end{python}
+\begin{tabularx}{\linewidth}{@{}P{9mm}P{60mm}Yr@{}}
+\toprule
+ & \textbf{Morceau} & \textbf{En français} & \textbf{Résultat}\\\midrule
+1 & \cmd{\vd{} - \vv} & l'écart de chaque puce & −1 et 3\\
+2 & \cmd{( ... ) ** 2} & tout l'écart au carré & 1 et 9\\
+3 & \cmd{( ... ).mean()} & la moyenne & 5\\\bottomrule
+\end{tabularx}
 
-\retenir{L'erreur de la leçon s'appelle « erreur quadratique moyenne », ou MSE en anglais : la moyenne des écarts au carré.}
+\begin{piege}
+\cmd{\vd{} - \vv{} ** 2} met seulement \vv{} au carré. Les parenthèses disent \textbf{« d'abord l'écart »}.
+\end{piege}
+
+\begin{aretenir}
+\textbf{Erreur} : l'écart. \textbf{Quadratique} : au carré. \textbf{Moyenne} : pour toutes les puces. Le nom donne les trois gestes dans l'ordre.
+\end{aretenir}
+
+\begin{atoi}
+Un modèle devine 7 et 2. Les vraies marges sont 4 et 2. Calcule l'erreur à la main, puis vérifie avec \cmd{erreur(...)}.
+\vspace{9mm}{\color{trait}\hrule}\vspace{9mm}{\color{trait}\hrule}\vspace{2mm}
+\end{atoi}
 \newpage
 
 % ------------------------------------------------------------------
 \section{Le gradient : sentir la pente}
-Prenons le modèle le plus simple du monde : un seul nombre à trouver, \cmd{w}. La bonne réponse est 3. L'erreur est donc (w − 3)².
+Tu descends une montagne dans le brouillard. L'altitude, c'est l'erreur. Tu ne vois pas la vallée, mais tu sens \textbf{la pente sous tes pieds} : c'est le gradient.
 
-On démarre à w = 0. L'erreur vaut 9. Faut-il monter ou baisser w ? Essayons de le bouger un tout petit peu :
-\begin{code}
-def e(w):
-    return (w - 3) ** 2
+\subsection{Un seul ticket de taxi : 2 km, 6 €}
+On part de \vw{} = 1 et \vb{} = 0.
+\begin{enmaths}
+\begin{tabular}{@{}lll@{}}
+Deviner & 1 × 2 + 0 & = \textbf{2} €\\
+Écart & 2 − 6 & = \textbf{−4}\\
+Erreur & (−4)² & = \textcolor{ce}{\textbf{16}}\\
+\end{tabular}
+\end{enmaths}
+Bougeons un seul bouton, \textbf{un tout petit peu}, et regardons l'erreur :
+\begin{python}
+def e_ticket(w, b):
+    return (w * 2 + b - 6) ** 2
 
-print(e(0.0), round(e(0.01), 4))
-\end{code}
-\affiche
-\begin{sortie}
-9.0 8.9401
-\end{sortie}
-w a monté de 0,01 et l'erreur a baissé d'environ 0,06, soit six fois plus. La pente est donc d'environ −6. C'est le \textbf{gradient}.
-\begin{itemize}
-\item \textbf{Son signe} donne la direction. Négatif : l'erreur baisse quand w monte.
-\item \textbf{Sa taille} dit si la pente est raide ou presque plate.
-\end{itemize}
+print(e_ticket(1, 0))
+print(round(e_ticket(1.01, 0), 4), round(e_ticket(1, 0.01), 4))
+\end{python}
+\begin{affiche}
+16
+15.8404 15.9201
+\end{affiche}
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{On bouge} & \textbf{L'erreur change de} & \textbf{Divisé par 0,01} & \textbf{Gradient exact}\\\midrule
+\vw{} de 1 à 1,01 & −0,16 & environ −16 & \textbf{−16}\\
+\vb{} de 0 à 0,01 & −0,08 & environ −8 & \textbf{−8}\\\bottomrule
+\end{tabular}\end{center}
 \begin{figure}[H]
 \begin{tikzpicture}
-\begin{axis}[lisible,width=.94\linewidth,height=72mm,xlabel={valeur de w},ylabel={erreur},xmin=-.7,xmax=6.3,ymin=-.6,ymax=11,xtick={0,...,6},clip=false]
-\addplot[domain=-.3:6.2,samples=80,color=encre,line width=1.2pt]{(x-3)^2};
-\addplot[domain=-.3:1.35,color=probleme,line width=1.4pt,dashed]{9-6*x};
-\addplot[only marks,mark=*,mark size=2.8pt,color=donneefond] coordinates{(0,9)(1.5,2.25)(2.25,.5625)(2.625,.140625)};
-\node[anchor=west,font=\small,color=probleme] at (axis cs:.42,7.4) {pente au départ : −6};
-\node[anchor=west,font=\small,color=donneefond] at (axis cs:.12,9.3) {départ};
-\node[anchor=west,font=\small,color=donneefond] at (axis cs:1.62,2.6) {tour 1};
-\node[anchor=south,font=\small,color=encre] at (axis cs:3,.55) {le but};
+\begin{axis}[lisible,width=.92\linewidth,height=56mm,xlabel={valeur de w, avec b = 0},ylabel={erreur},xmin=.3,xmax=5.7,ymin=-1.5,ymax=27,xtick={1,...,5},clip=false]
+\addplot[domain=.45:5.55,samples=80,color=encre,line width=1.3pt]{(2*x-6)^2};
+\addplot[domain=.45:1.95,color=cw,line width=1.5pt,dashed]{16-16*(x-1)};
+\addplot[only marks,mark=*,mark size=3pt,color=ce] coordinates{(1,16)};
+\node[anchor=west,font=\small,text=cw] at (axis cs:1.25,13.6) {pente ici : \textbf{−16}};
+\node[anchor=west,font=\small,text=ce] at (axis cs:1.1,17.4) {on est ici, erreur 16};
+\node[anchor=south,font=\small] at (axis cs:3,.9) {le fond de la vallée};
 \end{axis}
 \end{tikzpicture}
-\caption{L'erreur selon w. Les points bleus sont les tours du chapitre 6. En approchant du fond, la pente devient plus douce.}
+\caption{La pente descend vers la droite : elle est négative. Il faut donc augmenter \vw.}
 \end{figure}
 \newpage
 
-\subsection{PyTorch le calcule tout seul}
-Avec un seul nombre, on peut essayer à la main. Avec des milliards, c'est impossible. PyTorch note chaque calcul, puis remonte la chaîne à l'envers. C'est le rôle de \cmd{backward()}, « en arrière ».
-\begin{code}
-w = torch.tensor(0.0, requires_grad=True)
-erreur = (w - 3) ** 2
-erreur.backward()
+\subsection{PyTorch trouve les gradients tout seul}
+\begin{python}
+w = torch.tensor(1.0, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+e = (w * 2 + b - 6) ** 2
 print(w.grad)
-\end{code}
-\affiche
-\begin{sortie}
-tensor(-6.)
-\end{sortie}
-On retrouve le −6 trouvé à la main.
+e.backward()
+print(w.grad, b.grad)
+\end{python}
+\begin{affiche}
+None
+tensor(-16.) tensor(-8.)
+\end{affiche}
 \begin{itemize}
-\item \cmd{requires\_grad=True} dit : « ce nombre est à apprendre, note ce qu'on fait avec ».
-\item \cmd{w.grad} est vide (\cmd{None}) avant \cmd{backward()}. Après, il contient la pente.
+\item \cmd{requires\_grad=True} : « ce nombre est un bouton, note ce qu'on fait avec ».
+\item \cmd{\ve.backward()} \textbf{calcule} les gradients et les \textbf{range} dans \cmd{\vw.grad} et \cmd{\vb.grad}.
+\item \cmd{backward()} \textbf{ne corrige rien}. Il montre seulement la direction.
 \end{itemize}
+\begin{figure}[H]
+\begin{tikzpicture}[node distance=14mm]
+\node[bloc,minimum height=13mm,text width=24mm] (a) {\vw{} et \vb};
+\node[bloc,minimum height=13mm,text width=30mm,right=of a,draw=cm,line width=1.2pt] (b) {prix deviné};
+\node[bloc,minimum height=13mm,text width=24mm,right=of b,draw=ce,line width=1.2pt] (c) {erreur \ve};
+\draw[signal,->] ([yshift=2.5mm]a.east)--([yshift=2.5mm]b.west);
+\draw[signal,->] ([yshift=2.5mm]b.east)--node[above=3mm,text=encre,font=\small]{}([yshift=2.5mm]c.west);
+\draw[->,draw=ce,line width=1.3pt,dashed] ([yshift=-2.5mm]c.west)--([yshift=-2.5mm]b.east);
+\draw[->,draw=ce,line width=1.3pt,dashed] ([yshift=-2.5mm]b.west)--([yshift=-2.5mm]a.east);
+\node[above=2mm of b,font=\small] {en avant : deviner et mesurer};
+\node[below=2mm of b,font=\small,text=ce] {\emph{backward}, en arrière : qui a causé l'erreur ?};
+\end{tikzpicture}
+\caption{On part de l'erreur et on remonte le calcul à l'envers. C'est pour cela qu'on écrit \cmd{\ve.backward()}.}
+\end{figure}
 
-\subsection{Le piège : les gradients s'additionnent}
-Refaisons le même calcul une deuxième fois, sans rien remettre à zéro :
-\begin{code}
-erreur = (w - 3) ** 2
-erreur.backward()
-print(w.grad)
-w.grad.zero_()
-print(w.grad)
-\end{code}
-\affiche
-\begin{sortie}
-tensor(-12.)
-tensor(0.)
-\end{sortie}
-w n'a pas bougé, et pourtant on lit −12. PyTorch a \textbf{ajouté} le nouveau −6 à l'ancien. C'est pour cela que la leçon appelle \cmd{zero\_()} à chaque tour.
-
-\retenir{Le gradient ne donne pas la bonne réponse. Il dit seulement de quel côté aller, à partir d'ici.}
+\begin{enmaths}[En maths, pour les curieux : la dérivée]
+\begin{tabular}{@{}llll@{}}
+gradient de \vw & = 2 × écart × kilomètres & = 2 × (−4) × 2 & = \textbf{−16}\\
+gradient de \vb & = 2 × écart & = 2 × (−4) & = \textbf{−8}\\
+\end{tabular}\par\medskip
+\vw{} pèse deux fois plus que \vb, parce qu'il est multiplié par les 2 km.
+\end{enmaths}
 \newpage
 
 % ------------------------------------------------------------------
-\section{Le pas : avancer sans sauter trop loin}
-Le gradient montre où l'erreur \textbf{monte}. On veut descendre, donc on va dans l'autre sens. Et on n'avance que d'une fraction du gradient : le \textbf{pas}, \emph{learning rate} en anglais.
+\section{Corriger : aller contre la pente}
+Le gradient est un panneau qui dit \textbf{de quel côté l'erreur monte}. On va de l'autre côté.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Gradient} & \textbf{Le bouton est} & \textbf{On doit}\\\midrule
+négatif & trop petit & l'\textbf{augmenter}\\
+positif & trop grand & le \textbf{baisser}\\\bottomrule
+\end{tabular}\end{center}
+\begin{enmaths}
+\calcul{nouveau \vw{} = ancien \vw{} − pas × gradient}
+Le \textbf{pas} (\emph{learning rate}) est la part du gradient qu'on utilise. C'est le \textbf{moins} qui inverse le sens.
+\end{enmaths}
+Avec \vw{} = 1 et un pas de 0,1 :
+\begin{center}
+\begin{tabular}{@{}rrlr@{}}
+\toprule
+\textbf{Gradient} & \textbf{pas × gradient} & \textbf{Calcul} & \textbf{Nouveau} \vw\\\midrule
++2 & +0,2 & 1 − 0,2 & \textbf{0,8}\\
+−2 & −0,2 & 1 − (−0,2) = 1 + 0,2 & \textbf{1,2}\\\bottomrule
+\end{tabular}\end{center}
 
-Suivons l'exemple à la main, avec un pas de 0,25 :
+\begin{piege}[Deux pièges]
+\begin{itemize}
+\item \textbf{Le sens.} On ne veut pas suivre le gradient, on veut baisser l'erreur. Gradient +2, et \vw{} passe de 1 à 1,1 ? On grimpe.
+\item \textbf{La taille.} On bouge de \textbf{pas × gradient}, pas du pas tout seul. Pente raide, grande correction. Pente douce, petite correction.
+\end{itemize}
+\end{piege}
+
+\subsection{Suite du ticket de taxi, avec un pas de 0,05}
+\begin{enmaths}
+\begin{tabular}{@{}lll@{}}
+\vw & 1 − 0,05 × (−16) = 1 + 0,8 & = \textbf{1,8}\\
+\vb & 0 − 0,05 × (−8) = 0 + 0,4 & = \textbf{0,4}\\
+prix deviné & 1,8 × 2 + 0,4 & = \textbf{4} €, au lieu de 2 €\\
+erreur & (4 − 6)² & = \textcolor{ce}{\textbf{4}}, au lieu de 16\\
+\end{tabular}
+\end{enmaths}
+\newpage
+
+\subsection{Le même calcul en Python}
+La suite de la page précédente : \vw{} et \vb{} ont déjà leurs gradients.
+\begin{python}
+pas = 0.05
+with torch.no_grad():
+    w -= pas * w.grad
+    b -= pas * b.grad
+print(round(w.item(), 2), round(b.item(), 2))
+print(round(e_ticket(w.item(), b.item()), 2))
+\end{python}
+\begin{affiche}
+1.8 0.4
+4.0
+\end{affiche}
+\textbf{Pourquoi} \cmd{with torch.no\_grad()} ? PyTorch note tous les calculs faits avec \vw. Mais ici, ce n'est pas le modèle qui calcule, c'est nous qui tournons le bouton. Cette ligne dit : « ne note pas ce passage ».
+
+\subsection{Le piège des gradients qui s'additionnent}
+\begin{python}
+w = torch.tensor(1.0, requires_grad=True)
+for essai in range(2):
+    e = (w * 2 - 6) ** 2
+    e.backward()
+    print(w.grad)
+w.grad.zero_()
+print(w.grad)
+\end{python}
+\begin{affiche}
+tensor(-16.)
+tensor(-32.)
+tensor(0.)
+\end{affiche}
+\vw{} n'a pas bougé, et pourtant on lit −32 au deuxième essai. PyTorch a \textbf{ajouté} le nouveau −16 à l'ancien. Il faut donc remettre à zéro à chaque tour.
+
+%exec: from predictor.lecon1 import lire; horloge, vraie = lire("train"); w = torch.tensor(0.0, requires_grad=True); b = torch.tensor(0.0, requires_grad=True); pas = 0.05
+\begin{python}[Ta réponse au trou 3, dans la boucle de la leçon]
+for tour in range(3000):
+    e = erreur(deviner(horloge, w, b), vraie)
+    e.backward()
+    with torch.no_grad():
+        w -= pas * w.grad
+        b -= pas * b.grad
+    w.grad.zero_()
+    b.grad.zero_()
+\end{python}
+\begin{piege}
+\cmd{-=} contient déjà le moins. \cmd{\vw{} -= -pas * \vw.grad} ferait remonter la pente.
+\end{piege}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Tout assembler : le programme complet}
+Trois tickets, et personne ne dit le tarif à PyTorch. Va-t-il retrouver 2 € par km et 3 € au départ ?
+\begin{python}[Python : à taper dans un fichier taxi.py]
+import torch
+
+km = torch.tensor([2.0, 5.0, 10.0])
+prix = torch.tensor([7.0, 13.0, 23.0])
+
+w = torch.tensor(0.0, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+pas = 0.01
+
+for tour in range(3000):
+    devinee = w * km + b                   # 1. deviner
+    e = ((devinee - prix) ** 2).mean()     # 2. mesurer
+    e.backward()                           # 3. gradients
+    with torch.no_grad():                  # 4. corriger
+        w -= pas * w.grad
+        b -= pas * b.grad
+    w.grad.zero_()                         # gradients à zéro
+    b.grad.zero_()
+
+print(round(w.item(), 2), round(b.item(), 2))
+\end{python}
+\begin{affiche}
+2.0 3.0
+\end{affiche}
+\textbf{Il a trouvé 2 et 3}, à partir des tickets seulement.
+
+\begin{center}\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}P{27mm}P{47mm}Y@{}}
+\toprule
+\textbf{Étape} & \textbf{En maths} & \textbf{Forme du résultat}\\\midrule
+1. Deviner & \vw{} × \vkm{} + \vb & \textbf{3 cases}, une par ticket\\
+2. Mesurer & moyenne de (deviné − vrai)² & \textbf{1 nombre}\\
+3. Gradients & les deux pentes & \textbf{1 nombre} dans \cmd{\vw.grad}, 1 dans \cmd{\vb.grad}\\
+4. Corriger & bouton − pas × gradient & \vw{} et \vb{} ont changé\\\bottomrule
+\end{tabularx}\end{center}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Le pas : ni trop petit, ni trop grand}
+Tu as lancé la leçon avec quatre pas différents. Voici l'erreur affichée :
 \begin{center}
 \begin{tabular}{@{}rrrrr@{}}
 \toprule
-\textbf{Tour} & \textbf{w} & \textbf{Erreur} & \textbf{Gradient} & \textbf{w bouge de}\\\midrule
-% descente
-départ & 0,000 & 9,000 & −6,000 & +1,500\\
-1 & 1,500 & 2,250 & −3,000 & +0,750\\
-2 & 2,250 & 0,562 & −1,500 & +0,375\\
-3 & 2,625 & 0,141 & −0,750 & +0,188\\
-% fin
-\bottomrule
+\textbf{Tour} & \textbf{pas 0,001} & \textbf{pas 0,02} & \textbf{pas 0,05} & \textbf{pas 0,2}\\\midrule
+% quatre pas
+1 & 0,2900 & 0,2900 & 0,2900 & 0,2900\\
+10 & 0,2830 & 0,2519 & 0,2314 & \textcolor{ce}{\textbf{environ 238 000}}\\
+100 & 0,2591 & 0,1454 & 0,0646 & \textcolor{ce}{\textbf{inf}}\\
+1 000 & 0,1955 & 0,0183 & 0,0180 & \textcolor{ce}{\textbf{nan}}\\
+3 000 & 0,1085 & 0,0180 & 0,0180 & \textcolor{ce}{\textbf{nan}}\\\bottomrule
 \end{tabular}\end{center}
-Lis la première ligne : 0,25 × 6 = 1,5. Le gradient est négatif, donc w monte de 1,5.
-
-Regarde la dernière colonne. Les corrections rétrécissent toutes seules, parce que la pente s'adoucit près du fond. Le pas, lui, n'a pas changé.
-
-\subsection{Les quatre temps d'un tour}
 \begin{figure}[H]
-\begin{tikzpicture}[node distance=7mm]
-\node[bloc,text width=27mm,minimum height=17mm] (a) {\textbf{1. Deviner}\\avec w et b};
-\node[bloc,text width=27mm,minimum height=17mm,right=of a] (b) {\textbf{2. Mesurer}\\l'erreur};
-\node[bloc,text width=27mm,minimum height=17mm,right=of b] (c) {\textbf{3. Gradients}\\\cmd{backward()}};
-\node[bloc,text width=27mm,minimum height=17mm,right=of c] (d) {\textbf{4. Corriger}\\w et b};
-\draw[signal,->] (a)--(b);\draw[signal,->] (b)--(c);\draw[signal,->] (c)--(d);
-\draw[signal,->] (d.south)-- ++(0,-8mm) -| node[pos=.25,below,font=\small,text=encre]{gradients à zéro, puis on recommence} (a.south);
+\begin{tikzpicture}
+\begin{axis}[lisible,width=.84\linewidth,height=62mm,xmode=log,xlabel={tour (chaque trait vaut dix fois plus)},ylabel={erreur},xmin=1,xmax=3000,ymin=0,ymax=.33,
+ xtick={1,10,100,1000},xticklabels={1,10,100,1 000},yticklabel={\pgfmathprintnumber[use comma,fixed]{\tick}},clip=false]
+\addplot[color=cw,line width=1.6pt] coordinates{(1,0.2900)(2,0.2891)(5,0.2866)(10,0.2830)(20,0.2771)(50,0.2667)(100,0.2591)(200,0.2504)(500,0.2281)(1000,0.1955)(2000,0.1447)(3000,0.1085)};
+\addplot[color=ch,line width=1.6pt,dashed] coordinates{(1,0.2900)(2,0.2749)(5,0.2607)(10,0.2519)(20,0.2366)(50,0.1965)(100,0.1454)(200,0.0829)(500,0.0266)(1000,0.0183)(2000,0.0180)(3000,0.0180)};
+\addplot[color=cm,line width=1.6pt] coordinates{(1,0.2900)(2,0.2628)(5,0.2503)(10,0.2314)(20,0.1982)(50,0.1265)(100,0.0646)(200,0.0266)(500,0.0181)(1000,0.0180)(2000,0.0180)(3000,0.0180)};
+\node[anchor=west,font=\small,text=cw] at (axis cs:3200,.1085) {\textbf{0,001}};
+\node[anchor=south west,font=\small,text=ch] at (axis cs:130,.13) {\textbf{0,02}};
+\node[anchor=north east,font=\small,text=cm] at (axis cs:60,.09) {\textbf{0,05}};
+\end{axis}
 \end{tikzpicture}
-\caption{Un tour d'apprentissage. La leçon 1 en fait 3 000, en quelques secondes.}
+\caption{\textbf{0,001} n'est pas arrivé en bas. \textbf{0,02} et \textbf{0,05} trouvent la même droite, mais 0,05 arrive plus vite.}
 \end{figure}
 
-\subsection{Pourquoi torch.no\_grad() ?}
-Le temps 4 modifie w. Ce n'est pas un calcul du modèle, c'est nous qui tournons le bouton. \cmd{with torch.no\_grad():} demande à PyTorch de ne pas noter ce passage.
+\subsection{Pourquoi ça explose}
+Un seul bouton, le but est 3, on part de 2, et le pas est trop grand (1,5) :
+\begin{python}
+w = 2.0
+for tour in range(4):
+    print("w =", w, " erreur =", (w - 3) ** 2)
+    w = w - 1.5 * 2 * (w - 3)
+\end{python}
+\begin{affiche}
+w = 2.0  erreur = 1.0
+w = 5.0  erreur = 4.0
+w = -1.0  erreur = 16.0
+w = 11.0  erreur = 64.0
+\end{affiche}
+\vw{} part du bon côté, mais \textbf{saute par-dessus le but}. Il retombe plus loin, où la pente est plus raide. Le saut suivant est donc encore plus grand.
+\newpage
 
-\textbf{À toi de prédire :} dans cet exemple, que se passerait-il avec un pas de 1 ? Fais deux tours à la main. La réponse est à la dernière page.
+\subsection{inf et nan}
+\begin{python}
+grand = torch.tensor(1e38) * 10
+print(grand)
+print(grand - grand)
+print(grand - grand + 1)
+\end{python}
+\begin{affiche}
+tensor(inf)
+tensor(nan)
+tensor(nan)
+\end{affiche}
+\begin{itemize}
+\item \cmd{inf} : le nombre est trop grand pour l'ordinateur.
+\item \cmd{nan}, « pas un nombre » : un calcul impossible, comme infini moins infini.
+\item \cmd{nan} est \textbf{contagieux} : tout calcul fait avec lui donne encore \cmd{nan}.
+\end{itemize}
+\begin{aretenir}
+Le pas change \textbf{la vitesse}, pas le fond de la vallée. Si tu vois \cmd{nan}, \textbf{essaie d'abord un pas plus petit}.
+\end{aretenir}
+\begin{piege}[Piège : un seul score peut mentir]
+Avec le pas 0,001, le verdict « réussie ou ratée » est bon pour 13 puces cachées sur 19. Avec 0,05 aussi. Pourtant, la première droite se trompe de 0,151 ns en moyenne et la deuxième de 0,098 ns. Il faut regarder \textbf{plusieurs mesures}.
+\end{piege}
+\begin{atoi}[À toi : avec mes mots]
+Pourquoi un pas plus grand n'est-il pas toujours plus rapide ?
+\vspace{9mm}{\color{trait}\hrule}\vspace{9mm}{\color{trait}\hrule}\vspace{2mm}
+\end{atoi}
 \newpage
 
 % ------------------------------------------------------------------
-\section{Les puces cachées : l'examen}
-Un élève qui a vu le corrigé aura 20 sur 20. On ne sait pas s'il a compris. Pour un modèle, c'est pareil. On cache donc une partie des puces pendant l'apprentissage.
+\section{L'examen : les puces cachées}
+Un élève qui a vu le corrigé aura 20 sur 20, et on ne saura pas s'il a compris. On \textbf{cache} donc 19 puces sur 94 pendant l'apprentissage. Elles servent d'examen.
 \begin{figure}[H]
 \begin{tikzpicture}
-\begin{axis}[lisible,width=.98\linewidth,height=88mm,xlabel={horloge demandée (ns)},ylabel={marge à la fin (ns)},xmin=.6,xmax=5.1,ymin=-1.7,ymax=1.6,
+\begin{axis}[lisible,width=.98\linewidth,height=84mm,xlabel={horloge demandée (ns)},ylabel={marge à la fin (ns)},xmin=.6,xmax=5.1,ymin=-1.7,ymax=1.6,
  legend style={draw=none,font=\small,at={(.98,.06)},anchor=south east},legend cell align=left,yticklabel={\pgfmathprintnumber[use comma]{\tick}},xticklabel={\pgfmathprintnumber[use comma]{\tick}}]
+\fill[fondretenir] (axis cs:2.4,-1.7) rectangle (axis cs:2.7,1.6);
 \addplot[domain=.6:5.1,color=trait,line width=.8pt,forget plot]{0};
-\addplot[only marks,mark=*,mark size=1.9pt,color=donneefond,discard if not={part}{train}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
+\addplot[only marks,mark=*,mark size=1.9pt,color=cm,discard if not={part}{train}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
 \addlegendentry{75 puces pour apprendre}
-\addplot[only marks,mark=diamond*,mark size=3pt,color=probleme,discard if not={part}{test}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
+\addplot[only marks,mark=diamond*,mark size=3pt,color=ce,discard if not={part}{test}] table[col sep=comma,x=clock_ns,y=slack_ns]{../../predictor/gcd.csv};
 \addlegendentry{19 puces cachées}
+\addplot[domain=.75:5,color=encre,line width=1.6pt]{.612*x-1.606};
+\addlegendentry{ta droite}
+\node[anchor=north,font=\small,align=center] at (axis cs:2.55,1.52) {la marche\\plate};
 \end{axis}
 \end{tikzpicture}
-\caption{Nos 94 puces \cmd{gcd}, toutes vraiment fabriquées par OpenROAD. Au-dessus de zéro, la puce est assez rapide.}
+\caption{Ta droite : \vm{} = 0,612 × \vh{} − 1,606. Chaque ns d'horloge en plus ajoute environ 0,61 ns de marge.}
 \end{figure}
-\textbf{Regarde toujours tes données avant de coder.} Pose un doigt sur l'image : où ferais-tu passer ta droite ?
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Sur les 19 puces cachées} & \textbf{Ta droite} & \textbf{Réponse bête}\\\midrule
+Erreur moyenne & \textbf{0,098 ns} & 0,225 ns (toujours la moyenne)\\
+Bon verdict & \textbf{13 sur 19} & 11 sur 19 (toujours « réussie »)\\\bottomrule
+\end{tabular}\end{center}
+Pour la marge, la droite se trompe deux fois moins. Pour le verdict, 13 contre 11, c'est à peine mieux. Avec 19 puces, c'est trop peu pour être sûr.
+\begin{aretenir}
+Toujours comparer à une \textbf{réponse bête}. Un modèle qui ne fait pas mieux n'a rien appris d'utile.
+\end{aretenir}
+\newpage
+
+\subsection{Où la droite se trompe}
+\begin{itemize}
+\item \textbf{La plus grosse erreur} est autour de 1 ns. À 0,919 ns, elle devine −1,04 et la vraie marge est −1,50.
+\item \textbf{La plus gênante} est vers 2,5 ns. La droite donne un mauvais verdict pour 26 puces, et \textbf{les 26} sont entre 2,2 et 2,8 ns. Près de zéro, un petit écart suffit à changer la réponse.
+\end{itemize}
+
+\subsection{Pourquoi cette marche plate ?}
+OpenROAD fait comme un élève qui s'arrête dès qu'il a la moyenne.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}P{43mm}YP{38mm}@{}}
+\toprule
+\textbf{Horloge demandée} & \textbf{Ce que fait OpenROAD} & \textbf{La marge}\\\midrule
+Trop courte, sous 2,4 ns & Il répare, mais n'y arrive pas & Négative\\
+Juste, de 2,4 à 2,7 ns & Il répare jusqu'à zéro, puis s'arrête & \textbf{Collée à zéro}\\
+Longue, plus de 2,7 ns & Presque rien à réparer & Monte avec l'horloge\\\bottomrule
+\end{tabularx}\end{center}
+C'est l'explication la plus probable. Elle n'est pas prouvée puce par puce.
+
+\subsection{Les petits changements}
+Nos 22 puces à exactement 2,5 ns ont une marge de −0,064 à +0,041 ns. L'horloge est la même, mais d'autres réglages changent. Ta droite ne les voit pas : elle donne la même réponse pour les 22.
+
+\begin{aretenir}
+La droite a deux défauts, et chacun annonce une leçon :
+\begin{itemize}
+\item \textbf{Sa forme} : elle ne peut pas plier. Leçon 2, le réseau de neurones.
+\item \textbf{Ses informations} : elle ne voit que l'horloge. Leçon 3, plus de réglages.
+\end{itemize}
+\end{aretenir}
 
 \subsection{Trois règles d'un examen honnête}
 \begin{enumerate}
 \item Le modèle ne voit jamais les puces cachées pendant l'apprentissage.
 \item Le partage est fixé une fois pour toutes, sans regarder les résultats.
-\item On compare à une \textbf{réponse bête}, par exemple « toujours la moyenne ». Un modèle qui ne fait pas mieux n'a rien appris d'utile.
+\item On compare toujours à une réponse bête.
 \end{enumerate}
 \newpage
 
 % ------------------------------------------------------------------
-\section{Leçon 1 : à toi de jouer}
-Ouvre \cmd{predictor/lecon1.py}. Il y a cinq lignes à écrire.
-\begin{center}
-\begin{tabularx}{\linewidth}{@{}p{16mm}Yp{34mm}@{}}
-\toprule
-\textbf{Trou} & \textbf{Ce qu'il faut écrire} & \textbf{Chapitre à relire}\\\midrule
-1 & La formule d'une droite, sur tout un tenseur & 3\\
-2 & La moyenne des écarts au carré & 3 et 4\\
-3, ligne 1 & Demander les gradients & 5\\
-3, lignes 2 et 3 & Corriger w, puis b & 6\\\bottomrule
-\end{tabularx}\end{center}
-Lance après \textbf{chaque} trou, depuis le dossier \cmd{orfs-sky130} :
-\begin{Verbatim}[formatcom=\shorthandoff{:;!?},xleftmargin=5mm]
-.venv-torch/bin/python predictor/lecon1.py
-\end{Verbatim}
-Le programme te dit quel trou est faux et pourquoi. Tu ne peux rien casser.
+\section{Comprendre les messages rouges}
+Un message rouge n'est pas un échec. Lis d'abord \textbf{la dernière ligne}. Voici cinq erreurs, provoquées exprès.
+\begingroup\tcbset{cadre/.append style={top=.7mm,bottom=.7mm,toptitle=.4mm,bottomtitle=.4mm}}
 
-\subsection{Quand ça marche}
-Ouvre \cmd{predictor/lecon1.png}. Réponds aux questions dans \cmd{mes-notes.md}, puis essaie d'autres valeurs du pas : 0,2 et 0,001. Écris ta prédiction \textbf{avant} de lancer.
-
-\subsection{Si tu bloques}
-\begin{enumerate}
-\item Lis la dernière ligne du message : elle dit ce qui ne va pas.
-\item Regarde le numéro de ligne indiqué juste au-dessus.
-\item Ajoute un \cmd{print(...)} pour voir ce que contient une variable.
-\item Toujours bloqué après 15 minutes ? Envoie ton code et le message à Claude, et demande un indice, pas la réponse.
-\end{enumerate}
-\newpage
-
-% ------------------------------------------------------------------
-\section{Comprendre les messages d'erreur}
-Un message rouge n'est pas un échec. Il dit presque toujours où chercher. Voici quatre erreurs fréquentes, provoquées exprès.
-
-\subsection{Un nom inconnu}
-Souvent une faute de frappe.
-\begin{code}
+\begin{python}[Un nom mal écrit]
 print(horlge)
-\end{code}
-\begin{sortie}
+\end{python}
+\begin{affiche}
 NameError: name 'horlge' is not defined
-\end{sortie}
+\end{affiche}
 
-\subsection{Un résultat vide}
-On calcule avec \cmd{None} : une fonction n'a rien rendu, ou \cmd{backward()} n'a pas été appelé.
-\begin{code}
+\begin{python}[Un calcul avec rien : return ou backward() oublié]
 2.0 * None
-\end{code}
-\begin{sortie}
+\end{python}
+\begin{affiche}
 TypeError: unsupported operand type(s) for *: 'float' and 'NoneType'
-\end{sortie}
+\end{affiche}
 
-\subsection{Deux formes différentes}
-On ne peut pas combiner trois nombres avec deux nombres, place par place.
-\begin{code}
+\begin{python}[Deux tenseurs de tailles différentes]
 torch.tensor([1.0, 2.0, 3.0]) + torch.tensor([1.0, 2.0])
-\end{code}
-\begin{sortie}
+\end{python}
+\begin{affiche}
 RuntimeError: The size of tensor a (3) must match the size of tensor b (2)
 at non-singleton dimension 0
-\end{sortie}
+\end{affiche}
 
-\subsection{Rien à apprendre}
-On demande un gradient, mais aucun nombre n'a \cmd{requires\_grad=True}.
-\begin{code}
+\begin{python}[Aucun bouton à régler : requires\_grad oublié]
 x = torch.tensor(2.0)
 (x ** 2).backward()
-\end{code}
-\begin{sortie}
+\end{python}
+\begin{affiche}
 RuntimeError: element 0 of tensors does not require grad and does not have a
 grad_fn
-\end{sortie}
+\end{affiche}
 
-\subsection{Et nan ?}
-\cmd{nan} veut dire « pas un nombre ». Ce n'est pas un message d'erreur, mais c'est un signal d'alarme : les valeurs sont devenues trop grandes.
+\begin{python}[Un nombre entier : il faut écrire 1.0 et pas 1]
+torch.tensor(1, requires_grad=True)
+\end{python}
+\begin{affiche}
+RuntimeError: Only Tensors of floating point and complex dtype can require
+gradients
+\end{affiche}
+
+\begin{piege}[Aucun message, mais rien ne change ?]
+Le fichier n'est peut-être pas \textbf{enregistré}. Fais Ctrl+S, puis relance. Vérifie aussi la valeur tapée : 0.02 n'est pas 0.2.
+\end{piege}
+\endgroup
 \newpage
 
 % ------------------------------------------------------------------
 \section{S'entraîner}
-Réponds sans Python d'abord. Les réponses sont à la page suivante.
-\begin{enumerate}[itemsep=9pt]
+Réponds d'abord sur papier. Les réponses sont au dos ou à la page suivante.
+\begin{enumerate}[itemsep=12pt,leftmargin=7mm]
+\item La donnée met 1,8 ns à traverser. Quelle est la marge avec une horloge de 2,5 ns ?
 \item Que donne \cmd{torch.tensor([2.0, 4.0]) * 10 + 1} ?
 \item Un modèle devine 7 et 2. Les vraies valeurs sont 4 et 2. Combien vaut l'erreur quadratique moyenne ?
-\item Dans l'exemple du chapitre 5, on démarre cette fois à w = 5. Le gradient est-il positif ou négatif ? w doit-il monter ou baisser ?
-\item w vaut 2, le gradient vaut +4 et le pas 0,1. Combien vaut w après la correction ?
-\item Tu oublies \cmd{zero\_()}. Le programme s'arrête-t-il avec un message ?
+\item Un taxi prend 4 € au départ et 1,50 € par km. Combien valent \vw, \vb{} et le prix pour 6 km ?
+\item \vw{} vaut 2, son gradient vaut +4 et le pas 0,1. Combien vaut \vw{} après la correction ?
+\item Le gradient de \vb{} vaut −3. Faut-il augmenter ou baisser \vb{} ?
+\item L'erreur baisse à chaque tour, mais très lentement. Que changes-tu ?
+\item L'erreur affiche \cmd{nan}. Que changes-tu en premier ?
+\item On oublie \cmd{zero\_()}. Le programme s'arrête-t-il avec un message ?
 \item Un modèle est parfait sur les puces pour apprendre, et mauvais sur les puces cachées. Que s'est-il passé ?
+\item Traduis en Python : « \vb{} devient \vb{} moins le pas fois son gradient ».
+\item Quelle est la forme de \cmd{\vw{} * \vh{} + \vb} si \vh{} contient 75 nombres ?
 \end{enumerate}
-
-\subsection{Les mots à connaître}
-\begin{tabularx}{\linewidth}{@{}p{36mm}p{34mm}Y@{}}
-\toprule
-\textbf{Mot} & \textbf{En anglais} & \textbf{En une phrase}\\\midrule
-Tenseur & \emph{tensor} & Une liste ou un tableau de nombres\\
-Paramètre & \emph{parameter} & Un nombre que le modèle apprend, comme w et b\\
-Erreur & \emph{loss} & À quel point on se trompe, en un nombre\\
-Gradient & \emph{gradient} & La pente de l'erreur pour un paramètre\\
-Pas & \emph{learning rate} & La part du gradient utilisée à chaque tour\\
-Apprentissage & \emph{training} & Corriger les paramètres, tour après tour\\
-Puces cachées & \emph{test set} & Les données gardées pour l'examen\\
-Apprendre par cœur & \emph{overfitting} & Bon sur ce qu'il a vu, mauvais sur le reste\\\bottomrule
-\end{tabularx}
+\begin{atoi}[Le défi]
+Dans le programme du taxi, chapitre 10, remplace \cmd{pas = 0.01} par \cmd{pas = 0.05}. Fais ta prédiction \textbf{avant} de lancer.
+\end{atoi}
 \newpage
 
 \subsection{Les réponses}
-\begin{enumerate}[itemsep=9pt]
-\item \cmd{tensor([21., 41.])}. Chaque nombre est multiplié par 10, puis augmenté de 1.
-\item 4,5. Les écarts sont 3 et 0, les carrés 9 et 0, et la moyenne de 9 et 0 est 4,5.
-\item Positif : il vaut +4. L'erreur monte quand w monte, donc w doit baisser, vers 3.
-\item 1,6. La correction est 0,1 × 4 = 0,4, et on l'enlève : 2 − 0,4 = 1,6.
-\item Non, et c'est le danger. Il continue avec des gradients faux. Une erreur sans message est la plus difficile à trouver.
-\item Il a sans doute appris par cœur, au lieu de trouver une règle générale.
+\begin{enumerate}[itemsep=8pt,leftmargin=7mm]
+\item \textbf{+0,7 ns} : 2,5 − 1,8. La puce est réussie.
+\item \cmd{tensor([21., 41.])}. Chaque case est multipliée par 10, puis augmentée de 1.
+\item \textbf{4,5}. Les écarts sont 3 et 0, les carrés 9 et 0, la moyenne 4,5.
+\item \vw{} = 1,5 et \vb{} = 4. Pour 6 km : 1,5 × 6 + 4 = \textbf{13 €}.
+\item \textbf{1,6}. La correction est 0,1 × 4 = 0,4, et on l'enlève : 2 − 0,4.
+\item L'\textbf{augmenter}. On va toujours à l'inverse du signe.
+\item Un pas \textbf{plus grand}, ou plus de tours.
+\item Un pas \textbf{plus petit}. Ensuite, vérifier le signe moins.
+\item \textbf{Non}, et c'est le danger. Il continue avec des gradients faux.
+\item Il a sans doute appris \textbf{par cœur}, au lieu de trouver une règle générale.
+\item \cmd{\vb{} -= pas * \vb.grad}
+\item \textbf{75 cases} : une marge devinée par puce.
 \end{enumerate}
-\textbf{Le pas de 1, au chapitre 6 :} w saute de 0 à 6, puis revient à 0, et ainsi de suite. Il passe chaque fois par-dessus 3 et n'arrive jamais.
+\textbf{Le défi :} ça explose, et les deux boutons finissent à \cmd{nan}. Les kilomètres sont de grands nombres, donc les pentes sont plus raides que pour nos puces. Un bon pas dépend des données.
+
+\subsection{Les mots à connaître}
+\begin{tabularx}{\linewidth}{@{}P{38mm}P{32mm}Y@{}}
+\toprule
+\textbf{Mot} & \textbf{En anglais} & \textbf{En une phrase}\\\midrule
+Tenseur & \emph{tensor} & Une boîte de nombres bien rangés\\
+Paramètre & \emph{parameter} & Un bouton que le modèle règle, comme \vw{} et \vb\\
+Erreur & \emph{loss} & À quel point on se trompe, en un nombre\\
+Gradient & \emph{gradient} & La pente de l'erreur pour un bouton\\
+Pas & \emph{learning rate} & La part du gradient utilisée à chaque tour\\
+Apprentissage & \emph{training} & Corriger les boutons, tour après tour\\
+Puces cachées & \emph{test set} & Les données gardées pour l'examen\\
+Apprendre par cœur & \emph{overfitting} & Bon sur ce qu'il a vu, mauvais sur le reste\\
+Marge & \emph{slack} & Le temps qui reste avant la limite\\\bottomrule
+\end{tabularx}
+\newpage
+
+% ------------------------------------------------------------------
+\section{Avec mes mots}
+À remplir au stylo, sans regarder les autres pages. Si une phrase ne vient pas, relis le chapitre indiqué.
+\newcommand{\ecrire}[2]{\par\vspace{4mm}\textbf{#1} \hfill{\small\color{gris}#2}\par\vspace{8mm}{\color{trait}\hrule}\vspace{8mm}{\color{trait}\hrule}\par}
+\ecrire{Un tenseur, c'est…}{chapitre 5}
+\ecrire{w et b servent à…}{chapitre 6}
+\ecrire{On met l'écart au carré parce que…}{chapitre 7}
+\ecrire{Le gradient dit…}{chapitre 8}
+\ecrire{On enlève pas × gradient parce que…}{chapitre 9}
+\ecrire{Si le pas est trop grand…}{chapitre 11}
+\ecrire{On cache des puces parce que…}{chapitre 12}
+\ecrire{Ce que je n'ai pas encore compris :}{à demander}
 \end{document}

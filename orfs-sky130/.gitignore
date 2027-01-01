@@ -7,6 +7,7 @@ predictor/*.png
 docs/cahier-pdf/*.aux
 docs/cahier-pdf/*.fdb_latexmk
 docs/cahier-pdf/*.fls
+docs/cahier-pdf/*.listing
 docs/cahier-pdf/*.log
 docs/cahier-pdf/*.out
 docs/cahier-pdf/*.synctex.gz

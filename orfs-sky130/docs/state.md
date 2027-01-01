@@ -2,7 +2,7 @@
 
 Update this file in the same commit as the work it describes.
 
-Last update: 2026-12-31
+Last update: 2027-01-01
 
 ## Done
 - ORFS image chosen and pinned, run script written and adapted for Linux.
@@ -68,7 +68,8 @@ Last update: 2026-12-31
 - PyTorch lessons in `predictor/` (since 2026-12-30): a small model that guesses the slack of a chip from the trials already done.
   **The owner writes the model code.** Do not fill the holes marked « À TOI » in `predictor/lecon1.py`, and do not commit a solution
   in their place. Explain and correct only. Environment: `.venv-torch`, see `predictor/lecon1.md`.
-  - Learning notebook: `docs/cahier-pdf/pytorch.pdf` (source `pytorch.tex`), one chapter more per lesson, never the answer of a hole.
+  - Learning notebook: `docs/cahier-pdf/pytorch.pdf` (source `pytorch.tex`), printed by the owner and kept in a folder.
+    The answer of a hole goes in only after the owner has found it. Lesson 1 is in it (2027-01-01), lesson 2 (small ReLU network) is next.
     After a change: `.venv-torch/bin/python scripts/check_pytorch.py`, then `latexmk -pdf pytorch.tex` in its folder.
   - `predictor/mes-notes.md` belongs to the owner: an AI adds questions there, never answers.
 

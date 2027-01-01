@@ -1036,3 +1036,21 @@ vaut zéro, même si elle est la plus rapide de toutes.
 **Vérifié / supposé :** les résultats sont vérifiés. La clarté du texte ne l'est pas : c'est à Faiz de dire ce qui bloque.
 **Question pour réviser :** pourquoi remet-on les gradients à zéro à chaque tour ?
 **Avec mes mots :**
+
+### 2027-01-01 - PyTorch, leçon 1 : la droite apprend (Claude)
+**But :** comprendre comment un modèle apprend, en écrivant les lignes soi-même.
+**Fait :**
+- Faiz a écrit les cinq lignes de `predictor/lecon1.py` : deviner, mesurer l'erreur, demander les gradients, corriger `w` et `b`.
+- Résultat : marge = 0,612 × horloge − 1,606. Sur les 19 puces cachées, l'erreur moyenne est de 0,098 ns, contre 0,225 ns pour la moyenne.
+- Quatre pas essayés. 0,001 est trop lent : erreur 0,1085 après 3 000 tours. 0,02 et 0,05 arrivent à 0,0180. 0,2 explose en moins de 100 tours.
+- `docs/cahier-pdf/pytorch.pdf` est réécrit pour être imprimé : 28 pages, une couleur par grandeur, les maths à côté du code.
+**Erreurs utiles :**
+- Aller dans le sens du gradient fait monter l'erreur. Il faut aller dans l'autre sens.
+- On bouge de pas × gradient, pas du pas tout seul.
+- Un fichier non enregistré donne l'ancien résultat. Un 0,02 tapé à la place de 0,2 aussi trompe : il faut relire ce qu'on a lancé.
+**Ce que la droite rate :** ses 26 mauvais verdicts sont tous entre 2,2 et 2,8 ns. La marge y reste près de zéro, et une droite ne peut pas plier.
+**Leçon :** la plus grosse erreur, vers 1 ns, n'est pas la plus gênante. Celle qui change le verdict est près de zéro.
+**Vérifié / supposé :** tous les nombres et les 27 exemples sont refaits par `scripts/check_pytorch.py`. La cause de la marche plate est probable, pas prouvée :
+OpenROAD répare le timing jusqu'à zéro, puis s'arrête.
+**Question pour réviser :** pourquoi un pas plus grand n'est-il pas toujours plus rapide ?
+**Avec mes mots :**
